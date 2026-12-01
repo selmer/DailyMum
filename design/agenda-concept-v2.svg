@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+  <title>Daily agenda display concept, version 2</title>
+  <desc>Centered Dutch weekday and date, two sample appointments and a family message.</desc>
+  <rect width="800" height="480" fill="#ffffff"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" fill="#000000">
+    <text x="400" y="46" text-anchor="middle" font-size="30" font-weight="700">Vandaag is het</text>
+    <text x="400" y="114" text-anchor="middle" font-size="64" font-weight="700">DINSDAG</text>
+    <text x="400" y="159" text-anchor="middle" font-size="36">1 december 2026</text>
+    <path d="M28 193H772" fill="none" stroke="#000000" stroke-width="2"/>
+    <text x="32" y="240" font-size="28" font-weight="700">Vandaag</text>
+    <text x="32" y="298" font-size="36" font-weight="700">10:30</text>
+    <text x="174" y="298" font-size="36">Koffie drinken</text>
+    <text x="32" y="359" font-size="36" font-weight="700">14:00</text>
+    <text x="174" y="359" font-size="36">Bezoek van de kinderen</text>
+    <path d="M28 393H772" fill="none" stroke="#000000" stroke-width="2"/>
+    <text x="400" y="440" text-anchor="middle" font-size="30">Vanavond eten we thuis.</text>
+    <text x="772" y="468" text-anchor="end" font-size="14">Geldig tot 1 dec. 11:00</text>
+  </g>
+</svg>
