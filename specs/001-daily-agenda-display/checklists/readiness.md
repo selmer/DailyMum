@@ -31,9 +31,9 @@ It does not mean implementation or hardware acceptance is complete.
   without silently omitting relevant appointments or reducing readability? [Completeness,
   Spec §FR-005–007; Family input contract §Programme Calendar]
 
-- [x] CHK003 Are family message creation, explicit expiry, replacement, removal, invalid
-  input and private rejection feedback all described as distinct outcomes? [Completeness,
-  Spec §User Story 3, §FR-008; Family input contract §Message Sheet]
+- [X] CHK003 Are saved calendar messages, automatic end-time repair, faithful long-text
+  adaptation and neutral fallback defined without requiring a second family workflow?
+  [Completeness, Spec §FR-008; Family input contract §Automatic Normalization]
 
 - [x] CHK004 Are the permitted public content and excluded private fields specified
   separately from source/editor approval and file-sharing permissions? [Completeness,
@@ -41,10 +41,9 @@ It does not mean implementation or hardware acceptance is complete.
 
 ## Requirement Clarity
 
-- [x] CHK005 Do the documents distinguish confirmed choices from proposed limits such
-  as four event rows, 80 characters, font sizes and message-entry tool, and define when
-  those limits become binding? [Clarity, Spec §Clarifications, §Assumptions;
-  Plan §Technical Context]
+- [X] CHK005 Are reference row capacity, font sizes and automatic text-fit rules distinguished
+  from family-facing restrictions, so ordinary saved entries are handled without manual
+  rewriting? [Clarity, Spec §FR-006, §FR-008; Screen layout §Capacity and Text Fit]
 
 - [x] CHK006 Is the periodic update cadence documented and justified for a calendar
   prepared in advance with occasional family edits, without assuming urgent delivery
@@ -54,9 +53,9 @@ It does not mean implementation or hardware acceptance is complete.
   validity and physical completion consistently distinguished? [Clarity, Spec §FR-010,
   §FR-016; Data model §Source Snapshot, §Maintenance Evidence]
 
-- [x] CHK008 Are date/time input rules explicit about timezone, ambiguous/nonexistent
-  local times and missing or invalid message end times? [Clarity, Spec §FR-003, §FR-008;
-  Family input contract §Message Sheet]
+- [X] CHK008 Are valid supplied end times, missing/unusable ends, date-only starts and DST
+  ambiguities covered by deterministic automatic rules? [Clarity, Spec §FR-008;
+  Family input contract §Automatic Normalization]
 
 ## Requirement Consistency
 
@@ -99,9 +98,9 @@ It does not mean implementation or hardware acceptance is complete.
 - [x] CHK016 Are normal, empty, unavailable and invalid-source states distinguished
   for both calendar and message content, including which unaffected information may
   remain visible? [Coverage, Spec §FR-007–010; Data model §Family Message,
-  §Source Snapshot; Family input contract §Message Sheet]
+  §Source Snapshot; Family input contract §Shared Calendar]
 
-- [ x CHK017 Are requirements for interrupted updates, expired cached editions, cold
+- [x] CHK017 Are requirements for interrupted updates, expired cached editions, cold
   offline boot and restored connectivity defined without treating download success as
   renewed source validity? [Coverage, Spec §User Story 4, §Edge Cases;
   Display contract §Validation and Activation, §HTTPS and Cache Contract]
@@ -121,10 +120,9 @@ It does not mean implementation or hardware acceptance is complete.
   transition, and for an expiry too close to permit safe display and removal?
   [Coverage, Spec §FR-008–010; Display contract §Display Selection and Deadlines]
 
-- [x] CHK021 Are concurrent or partially completed family edits addressed so that a
-  syntactically valid combination of new text and an old end time is not assumed to be
-  a deliberately submitted message? [Gap, Coverage; Family input contract §Message Sheet;
-  Data model §Family Message]
+- [ ] CHK021 Does one saved calendar revision supply both text and time fields, without a
+  separate confirmation step, editable table or monitoring requirement for family?
+  [Consistency, Spec §FR-008; Family input contract §Shared Calendar]
 
 ## Non-Functional Requirements
 
@@ -187,3 +185,54 @@ It does not mean implementation or hardware acceptance is complete.
 
 - This checklist assesses written requirements, not code execution, API responses,
   hardware behavior or actual reader suitability. Tasks are not yet generated.
+
+## Revised Plan Review — 2026-12-01
+
+**Focus**: Combined usability/reliability and cross-document consistency, as previously
+selected (C). Standard depth; reviewer review before task generation. The questions
+below supplement the original review and remain unchecked. Earlier text and markers
+are preserved as recorded, without asserting a new review of those items.
+
+- [X] CHK029 Is the two-row reference layout consistently identified as the current
+  candidate, with the earlier four-row example in CHK005 clearly distinguished from
+  the capacity now proposed for physical validation? [Consistency, Conflict,
+  Plan §Technical Context; Screen layout §Canvas and Regions; earlier CHK005]
+
+- [X] CHK030 Is the space and priority for the overflow indication defined clearly
+  enough to preserve two readable appointment rows, fixed columns and the separate
+  message area without collisions or smaller text? [Completeness, Ambiguity,
+  Spec §FR-002, §FR-006; Screen layout §Capacity and Text Fit]
+
+- [X] CHK031 Are long titles/messages adapted automatically with names, numbers, times and
+  negations preserved, and is honest fallback defined when faithful fit is impossible?
+  [Clarity, Spec §FR-008; Screen layout §Capacity and Text Fit]
+
+- [X] CHK032 Do revised acceptance criteria consistently assess periodic change pickup
+  and automatic recovery without reintroducing a short response-time promise through
+  an example polling interval or an assumed frequency of family edits? [Consistency,
+  Spec §FR-009, §FR-011, §SC-002, §SC-004; Plan §Update Cadence;
+  Quickstart §3. Family Editing and Healthy End-to-End Updates]
+
+- [X] CHK033 Are the conditions for changing a candidate font size or row capacity
+  documented so that a faithful preview comparison and physical readability acceptance
+  cannot be mistaken for the same approval? [Measurability, Spec §SC-001;
+  Screen layout §Acceptance Basis; Plan §Technical Context]
+
+- [X] CHK034 Are the fixed-region requirements explicit for no-message, programme-only
+  and unavailable states, including which date/validity claims disappear in the safe
+  state and which ordinary content positions remain stable? [Coverage, Spec §FR-002,
+  §FR-010; Screen layout §Normal and Degraded States]
+
+The earlier "all 28 items pending" note describes the generated baseline, not a fresh
+evaluation of subsequently changed reviewer markers. This addition contains six pending
+questions and does not change any previous review state.
+
+## Automatic Input Handling Review — 2026-12-01
+
+- [X] CHK035 Do acceptance criteria include saved calendar entries with missing end times
+  and long text that are handled without family repair or status monitoring, rather than
+  counting technical rejection as successful processing? [Coverage, Spec §SC-002;
+  Tasks T034–T039; Family input contract §Text That Fits Without Family Repair]
+
+Changed questions CHK003/005/008/021/031 are reopened because their earlier wording assumed
+an input-repair burden the project owner rejected. Other reviewer marks are preserved.

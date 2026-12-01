@@ -21,10 +21,10 @@ maintenance, not an expectation that family publishes frequently. Ordinary chang
 no fixed delivery-time guarantee. Message expiry, day invalidation and the two-hour
 stale-content limit remain separate local deadlines, even without network access.
 
-A private Google Sheet with one editable message row is the proposed entry tool:
-message, effective date/time, mandatory end date/time, and a private validation status.
-This uses the existing Google account without a custom app. It avoids Calendar's
-automatically supplied event end masquerading as an explicitly entered message expiry.
+One private shared calendar supplies all entries. Saving is submission; the NAS handles
+missing end times and long text without family checking another surface or correcting
+ordinary input. A supplied valid end remains authoritative; otherwise use end of start day.
+See the revised family input contract for classification and honest text-fit fallback.
 No accounts, sharing permissions, services, firmware, or hardware are changed by this plan.
 
 ## Technical Context
@@ -36,10 +36,10 @@ versions and container digest after the hardware/SDK spike, before integration.
 **Primary Dependencies**: Pillow, google-api-python-client, google-auth,
 google-auth-oauthlib, zoneinfo/tzdata; official Waveshare B V2-family driver;
 Arduino-ESP32 TLS, time, flash filesystem and SHA-256 support.
-Google Sheets API is the proposed message adapter; Calendar/Drive remain the transport path.
+Calendar and Drive are the only Google integrations; both entry types share a calendar adapter.
 
 **Storage**: Private NAS configuration, token mount, small atomic state file, bounded
-diagnostic records; one app-created private message sheet; one app-created link-readable
+diagnostic records; one private shared source calendar; one app-created link-readable
 Drive blob. ESP32 bounded staging/active flash files, no database, no OTA partitions required.
 
 **Testing**: pytest for NAS rules and binary golden fixtures; firmware parser/scheduler
@@ -68,8 +68,8 @@ to actual panel measurements. No guarantee of instantaneous or flicker-free refr
 a few family editors. Use the [version 2 concept](../../design/agenda-concept-v2.svg) as
 the candidate layout: two event rows, centered weekday/date, fixed time/title columns
 and a separate message area. See [screen-layout.md](contracts/screen-layout.md).
-Weekday 64 px, agenda 36 px and message 30 px are reference sizes; an 80-character input
-ceiling never overrides actual pixel fit. Capacity and typography remain subject to
+Weekday 64 px, agenda 36 px and message 30 px are reference sizes; text is adapted automatically
+without a family-facing character-limit rejection. Capacity and typography remain subject to
 physical validation, not a claim that the concept is approved for placement.
 
 ## Constitution Check
@@ -134,7 +134,7 @@ or custom family UI is introduced.
 ## Phase 0: Research Decisions
 
 [research.md](research.md) records sources, alternatives and unproven assumptions.
-Chosen design: fixed-size three-frame bundle, private single-row message sheet,
+Chosen design: fixed-size three-frame bundle, one shared calendar for all entries,
 stable per-raster printed expiry, and same-ID Drive updates.
 Research R9/R10 record the cadence correction and reference-layout choice.
 Exact panel identity and anonymous Drive propagation cannot be settled by documentation;
@@ -144,7 +144,7 @@ they are explicit feasibility probes rather than unresolved product questions.
 
 [data-model.md](data-model.md) defines normalized inputs and state transitions.
 [display-bundle.md](contracts/display-bundle.md) defines the byte format and deadlines.
-[family-input.md](contracts/family-input.md) defines family editing and publication rejection.
+[family-input.md](contracts/family-input.md) defines family editing and automatic input handling.
 [screen-layout.md](contracts/screen-layout.md) defines candidate geometry and its
 separate physical acceptance requirements.
 [quickstart.md](quickstart.md) defines future commands and outcome probes; none was run.
@@ -186,7 +186,7 @@ are prerequisites for those execution gates. They do not block preparation of th
 |--------------|---------------------------------|
 | FR-001..003 / SC-001 | Reference dates/DST + physical viewing at recorded distance and lighting |
 | FR-004..007 / SC-002 | Paginated recurrence/cancellation/all-day/day-boundary fixtures and overflow order |
-| FR-008..010 / SC-002,003 | Missing end rejected; explicit expiry during outage; stale source not renewed by cache |
+| FR-008..010 / SC-002,003 | Missing end repaired; long text faithfully adapted; resolved expiry during outage; no cache freshness |
 | FR-011..013 / SC-003,004 | Cold offline boot, six recovery trials, truncated/corrupt/TLS-error body, unchanged-raster counter |
 | FR-014,015 / SC-005,006 | Synthetic prohibited fields excluded; no inbound ports; layout/source change without firmware change |
 | FR-016,017 / SC-007 | Ten attempt records with edition IDs; unknown display status remains unknown; physical acceptance |

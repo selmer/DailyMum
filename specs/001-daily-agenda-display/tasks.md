@@ -1,0 +1,230 @@
+# Tasks: Daily Agenda Display
+
+**Input**: Design documents in `specs/001-daily-agenda-display/`.
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md).
+**Status**: Tasks generated only. All implementation and execution evidence is pending.
+
+**Tests**: Include the contract, functional and physical verification explicitly required
+by the specification and constitution. A host test never passes a physical criterion.
+**Organization**: Setup, foundation, US1 (P1), US4 (P1), US2 (P2), US3 (P2), final integration.
+
+## Format: `[ID] [P?] [Story] Description`
+
+Every task has a checkbox, unique sequential ID and repository-relative output path.
+`[P]` indicates distinct files that may run together after the stated prerequisites.
+It does not authorize agent dispatch. Story labels retain the numbering in the spec.
+Implement fields according to the cited canonical data-model section; dotted citations
+use the exact entity heading and field wording, including compound prose field labels.
+
+## Path Conventions
+
+NAS code lives in `nas/`, firmware in `firmware/`, deployment drafts in `deploy/`, and
+shared synthetic fixtures in `tests/fixtures/`. Evidence lives under this feature's
+`evidence/` directory and excludes credentials, private text, IDs and download links.
+Paths below are proposed deliverables, not existing working commands or implementation.
+
+## Phase 1: Setup
+
+**Purpose**: Establish a small reproducible workspace and identify the physical hardware.
+No account provisioning, permission change, deployment or purchase is implied by a task.
+
+- [ ] T001 Create the NAS package and dependency configuration in `nas/pyproject.toml` and `nas/src/dailymum/__init__.py`, using the project-approved Python/Pillow baseline and no application server.
+
+- [ ] T002 [P] Create the firmware build skeleton in `firmware/platformio.ini` and `firmware/src/main.cpp`, with no embedded credentials and a synthetic-only initial mode.
+
+- [ ] T003 Record G0 identification, safe wiring/mode, official color demo, measured refresh/BUSY and sleep results in `specs/001-daily-agenda-display/evidence/hardware.md`; physical access is required and absent hardware evidence remains unverified (depends on T002).
+
+- [ ] T004 Pin tested panel/SDK/tool dependencies in `firmware/platformio.ini` and NAS dependencies in `nas/pyproject.toml`, and record their exact identities and G0 outcome in `specs/001-daily-agenda-display/evidence/toolchain.md` (depends on T001–T003).
+
+**Checkpoint G0**: A successful physical demo establishes panel compatibility and measured
+timing only. It does not prove anonymous download or reader suitability.
+
+## Phase 2: Foundational — Transport and Shared Contract
+
+**Purpose**: Prove the chosen path before implementing the complete source/render pipeline.
+All story implementation depends on this phase, including G0/G1/G2 evidence.
+
+- [ ] T005 Implement validated private configuration in `nas/src/dailymum/config.py` and a secret-free example in `deploy/config.example.toml`; cite [data-model.md §Configuration](data-model.md#configuration): `Configuration.timezone`, `Configuration.approved calendar ID`, `Configuration.app-owned Drive output ID`, `Configuration.disclosure-approved fields`, `Configuration.layout version`, `Configuration.capacity limits`, `Configuration.poll intervals`, `Configuration.measured panel timing budget` and `Configuration.redirect-host allowlist` (depends on T004).
+
+- [ ] T006 Implement NAS-only Desktop OAuth and scoped API client creation in `nas/src/dailymum/google_auth.py` with the consent/refresh lifecycle in `nas/README.md`; use research R5 and mounted private credentials, and perform real authorization only when separately authorized (depends on T005).
+
+- [ ] T007 [P] Define synthetic valid/invalid bundle fixtures in `tests/fixtures/bundles/` and executable producer/consumer contract expectations in `nas/tests/test_bundle_contract.py` and `firmware/test/test_bundle_contract.cpp`, including size, polarity, digest, timestamp and unsupported-version cases (depends on T004; establish failing expectations before T008/T010).
+
+- [ ] T008 Implement the producer bundle encoder and inspector in `nas/src/dailymum/bundle.py`; cite [data-model.md §Display Edition](data-model.md#display-edition): `Display Edition.sequence`, `Display Edition.issued_at`, `Display Edition.source_validated_at`, `Display Edition.display-day start/end`, `Display Edition.normal_not_after`, `Display Edition.programme_not_after`, `Display Edition.three frame SHA-256 digests` and `Display Edition.layout version privately`; enforce `contracts/display-bundle.md` and an atomic monotonic sequence (depends on T005, T007).
+
+- [ ] T009 Implement a synthetic-only same-ID publisher/probe in `nas/src/dailymum/drive.py` and `nas/src/dailymum/cli.py`; create/change link permissions only with explicit authorization and record no-cookie A/B retrieval evidence in `specs/001-daily-agenda-display/evidence/drive.md` (depends on T006, T008; full G1 also needs T010).
+
+- [ ] T010 Implement bounded HTTPS retrieval and bundle validation in `firmware/src/download.cpp` and `firmware/src/bundle.cpp`, including every redirect's trust check, stale/HTML rejection and deadline-safe timeouts; complete the actual-device part of G1 in `specs/001-daily-agenda-display/evidence/drive.md` (depends on T007, T009).
+
+- [ ] T011 Record G1's same-ID propagation, cache/resource-key/redirect outcomes and explicit pass/failure in `specs/001-daily-agenda-display/evidence/drive.md`; reject a route requiring device login, cookies or disabled TLS, and stop dependent work on failure (depends on T009–T010).
+
+- [ ] T012 Implement validated inactive/active staging and identical-raster streaming in `firmware/src/storage.cpp`, preserving the last valid set during interruption and avoiding heartbeat-only flash writes per `contracts/display-bundle.md` (depends on T010–T011).
+
+- [ ] T013 Complete the G2 resource/transition feasibility spike and record flash partition, minimum heap with TLS, interrupted activation and timed fallback results in `specs/001-daily-agenda-display/evidence/resources.md`; use synthetic NAS-generated frames and measured panel timing, stopping integration if it cannot meet the contract (depends on T003, T008, T012).
+
+**Checkpoint G1/G2**: Correct current bytes arrive anonymously on the actual device and
+can be staged/selected within measured resources. No fixed delivery-time SLA is imposed.
+Source rendering and real family content wait until these feasibility gates pass.
+
+## Phase 3: User Story 1 — Understand Today at a Glance (P1, Bench MVP)
+
+**Goal**: A real day/date display with the supplied reference's hierarchy and no reader input.
+**Independent acceptance**: Known dates and local midnight agree with the physical panel;
+calendar/message adapters can be replaced by synthetic empty inputs. Record physical
+distance/lighting; actual reader suitability remains part of final placement acceptance.
+
+- [ ] T014 [US1] Define date/DST/day-boundary and candidate-layout fit expectations in `nas/tests/test_day_layout.py`, referencing SC-001 and `contracts/screen-layout.md` before implementing T015–T017.
+
+- [ ] T015 [P] [US1] Implement local day construction in `nas/src/dailymum/day.py`; cite [data-model.md §Display Day](data-model.md#display-day): `Display Day.local_date`, `Display Day.timezone`, `Display Day.start_utc`, `Display Day.end_utc` (depends on T014).
+
+- [ ] T016 [P] [US1] Implement a NAS-owned layout profile in `nas/src/dailymum/layout.py` and licensed fonts in `nas/assets/fonts/`; cite [data-model.md §Layout Profile](data-model.md#layout-profile): `Layout Profile.layout_version`, `Layout Profile.reference_asset`, `Layout Profile.canvas_width/height`, `Layout Profile.appointment_capacity`, `Layout Profile.font identities/sizes`, `Layout Profile.text-region bounds`, `Layout Profile.glyph support` and `Layout Profile.overflow-indicator allocation` (depends on T014).
+
+- [ ] T017 [US1] Implement day/date and generic-safe Pillow rendering in `nas/src/dailymum/render.py` with the version 2 reference, empty reserved regions, truthful footer and shared bundle output; generate the cold-boot safe asset in `nas/assets/boot-safe.bin` (depends on T008, T015–T016).
+
+- [ ] T018 [US1] Integrate the identified panel adapter in `firmware/src/panel.cpp` with bounded plane streaming, logical-to-controller polarity, sleep and measured BUSY failure handling; display a synthetic date bundle without calendar/message sources (depends on T013, T017).
+
+- [ ] T019 [US1] Record independent bench date/layout acceptance and unverified reader observations in `specs/001-daily-agenda-display/evidence/us1.md`, covering SC-001's applicable physical conditions and FR-001–003 without claiming final suitability (depends on T018).
+
+**Checkpoint**: A useful date-orientation bench demonstration exists. It is not yet a
+placement-ready unattended appliance; US4 supplies complete reliability behavior.
+
+## Phase 4: User Story 4 — Trustworthy Through Interruptions (P1)
+
+**Goal**: Autonomous recovery, honest expiry and evidence that distinguishes publication
+from retrieval/display. This priority precedes adding the P2 content adapters.
+**Independent acceptance**: Synthetic programme/message frames exercise corruption,
+offline expiry, midnight, clock errors and recovery without real Google source calendars.
+
+- [ ] T020 [US4] Define synthetic-clock and failure tests in `firmware/test/test_deadlines.cpp` and `nas/tests/test_freshness.py`, including short message lifetimes, two-hour age, midnight, clock jumps and unchanged pixel hashes (depends on T019; before T021–T024).
+
+- [ ] T021 [P] [US4] Implement source-validation snapshots and conservative combined-source age in `nas/src/dailymum/freshness.py`; cite [data-model.md §Source Snapshot](data-model.md#source-snapshot): `Source Snapshot.source ID privately`, `Source Snapshot.last_successful_validation_at`, `Source Snapshot.input_revision`, `Source Snapshot.read_status`; failed reads/uploads/downloads cannot fabricate validation (depends on T020).
+
+- [ ] T022 [P] [US4] Implement the deadline/transition scheduler in `firmware/src/scheduler.cpp` according to [data-model.md §Device State](data-model.md#device-state) and the existing `Display Edition.normal_not_after` / `Display Edition.programme_not_after` definitions in [data-model.md](data-model.md#display-edition), including early completion and safe admission of close transitions (depends on T020).
+
+- [ ] T023 [US4] Implement trusted-time bootstrap, offline-safe boot, independent polling/backoff and clock-error handling in `firmware/src/runtime.cpp`, integrating `scheduler.cpp` without blocking expiry on network work (depends on T022).
+
+- [ ] T024 [US4] Implement the single-publisher periodic worker and atomic state in `nas/src/dailymum/worker.py`, reusing pixels/printed deadlines through revalidation, renewing before validity ends, and attempting initial reads automatically without an edit-delivery guarantee (depends on T017, T021).
+
+- [ ] T025 [US4] Implement bounded redacted diagnostics in `nas/src/dailymum/evidence.py` and `firmware/src/evidence.cpp`; cite [data-model.md §Maintenance Evidence](data-model.md#maintenance-evidence): `Maintenance Evidence.timestamp`, `Maintenance Evidence.component`, `Maintenance Evidence.operation`, `Maintenance Evidence.edition sequence`, `Maintenance Evidence.result`, `Maintenance Evidence.reason code`, `Maintenance Evidence.pixel digest prefix`, `Maintenance Evidence.duration`, `Maintenance Evidence.optional observed refresh completion`; preserve unknown retrieval/display status (depends on T023–T024).
+
+- [ ] T026 [US4] Run the synthetic outage/expiry/cache/clock cases and three power plus three Wi-Fi restoration trials, recording physical completion, recovery cycles and SC-003/004/007 evidence in `specs/001-daily-agenda-display/evidence/us4.md` (depends on T025; actual board required).
+
+- [ ] T027 [US4] Integrate the continuously powered autonomous date display in `firmware/src/main.cpp` and `nas/src/dailymum/cli.py`, and record its bench-release boundary in `specs/001-daily-agenda-display/evidence/us4.md` without deploying to the installation (depends on T026).
+
+## Phase 5: User Story 2 — Today's Programme (P2)
+
+**Goal**: Today's private-calendar appointments appear through ordinary periodic updates.
+**Independent acceptance**: Synthetic or separately authorized display-safe calendar data
+covers recurrence, cancellations, empty/error states, finished retention and two-row overflow;
+the message source stays disabled. Use SC-002/005, not a latency threshold.
+
+- [ ] T028 [US2] Define occurrence/empty/error/overflow expectations in `nas/tests/test_calendar_selection.py`, including pagination, local-day overlap and final chronological order, before T029–T032 (depends on Phase 2).
+
+- [ ] T029 [P] [US2] Implement appointment normalization in `nas/src/dailymum/appointments.py`; cite [data-model.md §Display Appointment](data-model.md#display-appointment): `Display Appointment.configured calendar ID + occurrence event ID`, `Display Appointment.originalStartTime`, `Display Appointment.short_title`, `Display Appointment.start/end instants or local all-day dates`, `Display Appointment.all_day`, `Display Appointment.cancelled`, `Display Appointment.source_updated` and its derived ordering states (depends on T028, T015).
+
+- [ ] T030 [P] [US2] Implement configured-calendar queries and source-field allowlisting in `nas/src/dailymum/calendar.py`, expanding/paginating occurrences and preserving read failure versus a valid empty result; never fall back to the primary calendar (depends on T028, T006, T021).
+
+- [ ] T031 [US2] Implement retention/selection and deterministic overflow in `nas/src/dailymum/selection.py`, following `Display Appointment` in [data-model.md](data-model.md#display-appointment) and FR-005/006 without shrinking the established typography (depends on T029–T030).
+
+- [ ] T032 [US2] Add programme-only and normal agenda composition to `nas/src/dailymum/render.py` and integrate the calendar adapter in `nas/src/dailymum/worker.py`, reserving the readable overflow indication and automatically fitting long titles without changing essential meaning (depends on T027, T031).
+
+- [ ] T033 [US2] Record calendar-only physical acceptance, empty/error distinction and synthetic private-field exclusion in `specs/001-daily-agenda-display/evidence/us2.md`, including the configured update cycle and G3 calendar outcomes (depends on T032).
+
+## Phase 6: User Story 3 — Simple Family Messages (P2)
+
+**Goal**: A saved calendar message appears with automatic time/text handling, without a separate family workflow.
+**Independent acceptance**: With an empty programme, message replacement/removal, invalid
+time/text, automatic normalization and expiry without a separate status view are measurable independently of calendar edits.
+No extra UI, provider or delivery-time guarantee is introduced.
+
+- [ ] T034 [US3] Define message validation and lifecycle expectations in `nas/tests/test_messages.py`, covering empty text, automatic missing-end repair, DST fallback, long text with names/times/negations, honest fallback and independent expiry before T035–T038 (depends on Phase 2).
+
+- [ ] T035 [P] [US3] Implement the message model/validation in `nas/src/dailymum/messages.py`; cite [data-model.md §Family Message](data-model.md#family-message): `Family Message.source_event_id`, `Family Message.text`, `Family Message.effective_at`, `Family Message.expires_at`, `Family Message.input_revision`, `Family Message.status` and the documented lifecycle and automatic normalization policy (depends on T034, T015–T016).
+
+- [ ] T036 [P] [US3] Implement message classification from the shared calendar snapshot in `nas/src/dailymum/calendar_messages.py` per `contracts/family-input.md`, using one saved occurrence revision for title/times and no separate input or status surface (depends on T034, T030, T021).
+
+- [ ] T037 [US3] Add message-region composition and paired normal/programme-only validity to `nas/src/dailymum/render.py`, keeping fixed positions, automatic faithful text fit and neutral fallback and no expiry appointment row (depends on T035–T036, T032).
+
+- [ ] T038 [US3] Integrate the message adapter and invalid/empty/source-failure semantics in `nas/src/dailymum/worker.py`, ensuring the existing firmware can select the pre-rendered no-message frame offline (depends on T037, T027).
+
+- [ ] T039 [US3] Record message-only and combined acceptance, automatic end-time repair and faithful long-text handling without family intervention and physical removal before expiry during outage in `specs/001-daily-agenda-display/evidence/us3.md`; add the G3 decision after all content scenarios pass (depends on T033, T038).
+
+## Phase 7: Polish and Cross-Cutting Placement Readiness
+
+**Purpose**: Deliver a reproducible installation candidate, never an unauthorized deploy.
+
+- [ ] T040 [P] Prepare a non-root outbound-only Docker image/Compose draft in `nas/Dockerfile` and `deploy/compose.yaml`, with bounded logs, private credential/state mounts and no published ports; include the existing Kermit logging policy as a deployment prerequisite rather than inventing a local replacement (depends on T039).
+
+- [ ] T041 [P] Finalize operator instructions and implemented CLI commands in `nas/README.md` and `specs/001-daily-agenda-display/quickstart.md`, retaining the public-content approval boundary, personal OAuth lifecycle and unknown-device-status limitations (depends on T039).
+
+- [ ] T042 Execute the complete implemented quickstart regression and layout/source-change-without-firmware acceptance, and consolidate SC-001–007 results in `specs/001-daily-agenda-display/evidence/acceptance.md`; capture missing physical/reader observations as unverified, never delegated acceptance claims (depends on T040–T041).
+
+- [ ] T043 Record G4's placement decision, stable power/stand/enclosure evidence and remaining authorization prerequisites in `specs/001-daily-agenda-display/evidence/placement.md`; do not purchase, expose accounts, deploy or place the device on the strength of this task list alone (depends on T042).
+
+## Dependencies and Execution Order
+
+```text
+Setup / G0 -> Foundation / G1,G2 -> US1 (bench MVP) -> US4 (autonomy)
+                                                     |
+                                      +--------------+-------------+
+                                      |                            |
+                                 US2 agenda                  US3 message logic
+                                      +--------------+-------------+
+                                                     |
+                                          integration / G3 -> G4
+```
+
+US2 normalization/query and US3 validation/adapter tasks can be developed with fixtures
+after the foundation and required shared models exist. Physical content acceptance uses
+the US1/US4 path; final US3 composition waits for US2's shared renderer integration.
+Thus independent tests do not imply independence from all shared code. Do not edit the
+same renderer/worker concurrently. Priority order is US1, US4, US2, US3.
+
+| Parallel example | Prerequisites | Tasks / separate files |
+|------------------|---------------|------------------------|
+| US1 | T014 | T015 day model and T016 layout profile |
+| US4 | T020 | T021 source snapshots and T022 device scheduler |
+| US2 | T028 plus shared dependencies | T029 normalization and T030 query adapter |
+| US3 | T034 plus shared dependencies | T035 normalization and T036 calendar-message classification |
+| Final | T039 | T040 packaging and T041 operator documentation |
+
+Setup T001/T002 are separate codebases; T007 fixtures can progress after the toolchain
+is identified. Gate failures block dependent work, not unrelated documentation.
+No task automatically bypasses unavailable hardware, missing account access or approvals.
+
+## Implementation Strategy
+
+The first useful slice is G0/G1: correct panel demo and synthetic same-ID anonymous download.
+The smallest user-facing bench MVP then adds US1 only. It is explicitly not a placed,
+unattended product. Add US4 before routine unattended bench use, then calendar and message
+content. Record evidence at each boundary, without a new speed target or extra infrastructure.
+
+This command creates tasks only. Implementation must observe the reviewer-owned checklist
+gate; unresolved or malformed review markers are not evidence of approval and must not be
+silently checked or repaired as a substitute for review. Actual reader/physical validation
+needs its real modality; absence is a remaining prerequisite, not a pass.
+
+## Traceability Summary
+
+| Requirement group | Implementing tasks | Outcome evidence |
+|-------------------|--------------------|------------------|
+| FR-001–003 | T015–T018 | T019, T042 / SC-001 |
+| FR-004–007 | T029–T032 | T033 / SC-002,005 |
+| FR-008 | T035–T038, T022 | T039 / SC-002,003 |
+| FR-009,011 | T023–T024, T032, T038 | T026, T033, T039 / SC-002,004 |
+| FR-010,013 | T008, T021–T024 | T026 / SC-003,004 |
+| FR-012 | T008, T010–T013 | T011, T013, T026 / SC-003 |
+| FR-014–015 | T005–T006, T030, T036, T040 | T033, T039, T042 / SC-005,006 |
+| FR-016–017 | T025, T042–T043 | T026, T042–T043 / SC-001,007 |
+
+Every constrained entity/field group is cited by its implementing task: Configuration T005;
+Layout Profile T016; Display Day T015; Display Appointment T029; Family Message T035;
+Source Snapshot T021; Display Edition T008/T022; Device State T022/T023;
+Maintenance Evidence T025. The canonical rules remain in data-model.md and contracts.
+
+## Notes
+
+All 43 tasks are initially unchecked. Story task counts: US1 6, US4 8, US2 6, US3 6;
+setup 4, foundation 9, final 4. No source files, accounts or services were created by generation.
+The task paths and CLI commands become real only during separately requested implementation.

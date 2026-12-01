@@ -32,9 +32,12 @@ the section label when its measured width permits. Final placement must not coll
 with appointments or message. Never omit overflow or reduce the established physical
 reading size merely to add rows.
 
-Long titles need an explicit shorter approved title or a private rejection, not clipping.
-The proposed 80-character message ceiling is only an upper limit: a shorter message
-that does not fit its region is rejected too. A blank message leaves its reserved region
+Long text is normalized, wrapped and faithfully concised automatically; there is no
+family-facing character limit or requirement to rewrite it. If two readable message lines
+are needed, use a predefined variant retaining the header and first appointment baseline,
+omitting the second appointment with the normal overflow indication, separator y=322,
+and message baselines y=370/412. This variant never shrinks the established text size.
+If faithful fit remains impossible, use the neutral notice in the family input contract. A blank message leaves its reserved region
 empty; it does not move the header or appointment columns. Final safe capacity is established
 through physical validation before placement.
 

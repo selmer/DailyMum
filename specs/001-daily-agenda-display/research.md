@@ -44,22 +44,20 @@ benefit for this small prototype. Public calendar sharing is unnecessary.
 [Events list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list),
 [event schema](https://developers.google.com/workspace/calendar/api/v3/reference/events).
 
-## R4. Explicit Message Expiry Through a Private Sheet
+## R4. One Calendar and Automatic Input Repair
 
-**Decision**: Propose one app-created private Google Sheet with a single input row and
-explicit text/start/end cells. The worker reads these and writes a private status cell.
-**Rationale**: A timed Calendar event already contains an end supplied by the editor;
-its API cannot prove a conscious family choice. An initially blank required end cell
-expresses the clarified requirement without a custom UI or new cloud provider.
-**Alternatives considered**: A second private message calendar is simpler in service
-count but would require explicit confirmation beyond its automatic event duration;
-a custom app is unnecessary. The sheet tool is a plan proposal, not a provisioned resource.
-**Probe**: Family editing usability, invalid/missing-end rejection, and app access to
-only its own sheet. Native data validation is helpful but worker validation is authoritative.
-[Sheets values](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
-supports a precise range read; [Sheets scopes](https://developers.google.com/workspace/sheets/api/scopes)
-documents drive.file for app-authorized files. No broad spreadsheets scope is needed if
-the app creates this file. This adds an API integration, not an added hosting service.
+**Decision**: Appointments and messages come from the same shared calendar. Saving is
+submission. The default `Bericht:` prefix identifies a message; no additional input tool.
+**Rationale**: The project owner explicitly rejected any expectation that family monitors
+a separate status or repairs missing times/long text. A supplied usable end is accepted;
+a missing/unusable end defaults to the end of the local start day. The earlier explicit-end
+rejection proposal is superseded by this correction.
+**Alternatives considered**: A separate editable table, manual correction queue and
+mandatory confirmation have no place in the intended workflow.
+**Probe**: Saved calendar fixtures with absent end, long text and negation are processed
+without family intervention; names, time and meaning must remain accurate.
+Source: Spec FR-008 and the project owner's correction in this conversation.
+
 
 ## R5. Account Authorization Stays on the NAS Side
 
@@ -81,7 +79,7 @@ personal-use/published-consent configuration without treating it as public proje
 
 **Decision**: Update the media of one app-created application/octet-stream file; use
 its returned webContentLink as the candidate device address. Only that output file
-may receive anyone-reader link access; source sheet/calendar remain private.
+may receive anyone-reader link access; the source calendar remains private.
 **Rationale**: Media replacement on the existing file is documented. Google documents
 webContentLink for browser download, which does not establish a cookie-free embedded
 download contract, cache propagation time, or freedom from interactive interstitials.

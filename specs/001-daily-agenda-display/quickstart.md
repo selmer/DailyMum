@@ -13,8 +13,8 @@ Do not treat the command names below as already runnable. No actual IDs or secre
   The consent browser and loopback callback must be reachable on that operator's own
   computer; no public NAS callback or actions on an inaccessible test computer.
 
-- Authorized Google project with Calendar/Drive and proposed Sheets APIs enabled,
-  dedicated private calendar, app-created private message sheet, and app-created synthetic
+- Authorized Google project with Calendar/Drive APIs enabled,
+  one private shared calendar for appointments/messages, and app-created synthetic
   output blob. No sharing/credential/account changes are performed by this planning guide.
 
 - Private mounted OAuth/config files supplied through the approved secrets workflow.
@@ -69,9 +69,11 @@ from unexecuted physical readability acceptance.
 
 ## 3. Family Editing and Healthy End-to-End Updates
 
-With approved synthetic inputs, cover the representative changes in SC-002. In the proposed message
-sheet enter text, effective date/time and end date/time explicitly. Verify missing/invalid
-end is rejected in its private status cell. Clear text to remove. Confirm short deadlines
+With approved synthetic calendar inputs, cover SC-002. Save message occurrences in the
+same calendar, including missing/unusable ends and overlong text. Verify automatic end-of-day
+repair, readable faithful adaptation and neutral fallback without family intervention.
+Include names, times and negations; a changed meaning fails acceptance. Cancel/delete
+an occurrence to remove it. Confirm short deadlines
 are omitted safely if panel timing cannot display and remove them before expiry.
 Record publication and observed physical completion separately. Each still-valid change
 appears through the next successful configured source-to-display cycle. Assess the cadence

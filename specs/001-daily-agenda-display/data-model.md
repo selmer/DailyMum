@@ -2,11 +2,11 @@
 
 ## Configuration
 
-One display profile: timezone Europe/Amsterdam, approved calendar ID, app-owned message
-sheet ID/range, app-owned Drive output ID, disclosure-approved fields, layout version,
+One display profile: timezone Europe/Amsterdam, approved calendar ID,
+app-owned Drive output ID, disclosure-approved fields, layout version,
 capacity limits, poll intervals, measured panel timing budget and redirect-host allowlist.
 Keep account IDs and download address private. Credentials are separate mounted files.
-Settings are validated at startup; no default access to primary calendar or arbitrary sheets.
+Settings are validated at startup; no default access to primary calendar or unrelated sources.
 NAS and device intervals are independent configuration values, initially 300 seconds each.
 These schedule periodic work, not an edit-delivery guarantee. A due poll does not reset
 source validation or validity. Attempt initial reads/retrieval automatically when ready;
@@ -33,7 +33,8 @@ Private identity: configured calendar ID + occurrence event ID. Recurring origin
 also retain originalStartTime for cancellation/exception fixtures. Fields: approved
 short_title, start/end instants or local all-day dates, all_day, cancelled, source_updated.
 Never copy attendees, description, location, organizer, links or private event IDs into
-public payloads. Validate allowed text and pixel fit; refuse invalid visible titles.
+public payloads. Normalize display text and ensure pixel fit automatically; use a neutral
+appointment notice if its essential meaning cannot be represented faithfully.
 
 Derived state: all-day, ongoing, upcoming or finished. Cancelled instances are absent.
 When all fit, retain finished appointments until day end. On overflow select all-day,
@@ -43,17 +44,24 @@ If all-day items alone overflow, order by normalized title then private ID; indi
 
 ## Family Message
 
-One row: text, effective_at, expires_at, input_revision (hash of input cells), status.
-Dates are explicit local date/time plus offset where needed for a DST ambiguity.
-Reject missing end, end <= effective time, ambiguous/nonexistent local times, unsupported
-text or over-capacity text. Empty text intentionally removes the message regardless of
-old time cells. A populated row with invalid fields is not equivalent to a successful empty read.
-State: empty -> scheduled -> active -> expired; edit/removal may occur at any state.
-On invalid edit, publish no replacement message and expose private diagnostic; do not
-silently continue the previous wording as if approved. If the source read itself fails,
-last-valid content remains bounded by its original deadline and source-age limit.
-Family can collaboratively edit one row; latest complete valid row observed wins.
-No message history, queue, or automatic conflict winner is introduced.
+Fields: source_event_id (saved occurrence identity), text (normalized readable display text),
+effective_at, expires_at (resolved end), input_revision (saved occurrence revision), status.
+The same shared calendar supplies appointments and messages; the default `Bericht:` prefix
+classifies a message and is removed from display text. Source times and title come from
+one revision. No separate editable row, status cell or submission confirmation exists.
+
+A usable calendar end is preserved; missing/unspecified/non-positive end resolves to the
+next local midnight after effective_at's local start date. Date-only starts use midnight.
+Ambiguous and nonexistent local time fallback follows contracts/family-input.md.
+text is automatically wrapped/concised with names, numbers, times and negations preserved;
+a neutral expiring notice is required when faithful fit cannot be established. There is
+no hard input character limit and no family repair requirement. status records internal
+normalization/source state, not an instruction to family to monitor it.
+
+State: scheduled -> active -> expired; edit/removal/cancellation can occur at any state.
+Most-recent start then source_event_id resolves multiple active messages deterministically.
+A source read failure cannot create a fresh valid revision or extend the previous expiry.
+
 
 ## Source Snapshot
 

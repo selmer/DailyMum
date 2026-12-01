@@ -23,15 +23,20 @@ the DailyMum Constitution v1.0.0.
   (option A); retain the whole day when it fits, prioritizing ongoing and upcoming
   appointments if space is insufficient. Display selected timed appointments chronologically.
 
-- Q: When must a family message expire? -> A: Family must explicitly choose an end
-  date/time for every message (option B); there is no automatic end-of-day default.
-  The end time controls removal and is not shown as a calendar appointment.
+- Q: Must family repair missing end times or overlong text after saving? -> A: No.
+  Saving in the single shared calendar is sufficient. The system supplies a missing or
+  unusable end time and adapts long text automatically. This supersedes the earlier
+  mandatory-explicit-end and rejection assumptions. A supplied valid end remains authoritative.
 
 - Q: Does occasional family editing require a guaranteed short delivery time? -> A: No.
   The calendar is prepared ahead of time; occasional edits are picked up by periodic
   updates. There is no fixed delivery-time guarantee. This replaces the assistant's
   unrequested response-time target; message expiry, day boundaries and the two-hour
   stale-content limit remain binding.
+
+- Q: Where do family members maintain appointments and messages? -> A: In the same
+  shared Google Calendar. No separate input tool, status-cell monitoring, confirmation
+  step or correction queue is required. The system handles normal input imperfections.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -92,7 +97,7 @@ This story can be verified without a family message.
 ### User Story 3 - Receive a Simple Family Message (Priority: P2)
 
 As a family editor, I can set, replace, expire, or remove one short message remotely
-using an existing familiar tool. As the reader, I see it in a stable place.
+using the same shared calendar as appointments. As the reader, I see it in a stable place.
 
 **Why this priority**: Simple context can explain a family member's absence or a visit.
 
@@ -107,11 +112,13 @@ and advance past their expiry; verify the visible result without calendar events
 2. **Given** a message is manually removed, **When** the next successful periodic
    source-to-display update completes, **Then** the previous wording disappears.
    Automatic expiry remains governed by the explicit end time in scenario 5.
-3. **Given** a message exceeds the configured readable capacity, **When** it is submitted,
-   **Then** the editor receives an actionable rejection; no truncated message is published.
-4. **Given** a message has no end date/time or an end not after its effective time,
-   **When** it is submitted, **Then** publication is rejected with a correction request.
-5. **Given** a message with an explicitly chosen end date/time,
+3. **Given** a saved message exceeds the reference layout capacity, **When** it is processed,
+   **Then** the system wraps or concisely shortens it while preserving its essential meaning,
+   names, times and negations; family need not shorten or resubmit it.
+4. **Given** a saved message has a missing or unusable end, **When** it is processed,
+   **Then** the system supplies the end of its start day in the display timezone and
+   handles its lifecycle without asking family to repair it.
+5. **Given** a message with a valid supplied or automatically resolved end date/time,
    **When** it appears, **Then** its expiry is not presented as a programme appointment;
    while powered, it disappears no later than its chosen expiry even during an outage.
 
@@ -201,19 +208,24 @@ record separately what was published, retrieved, and visibly refreshed.
   timed items in start-time order, then the most recently finished timed items until
   capacity is reached. Render selected timed items chronologically, independently of
   selection priority, with "Meer afspraken vandaag" as an overflow indication. Long titles
-  MUST have an explicitly supplied shorter display title or be rejected with an editor-visible
-  reason; essential text MUST NOT be silently clipped (Story 2 scenarios 4 and 6).
+  MUST be wrapped or concisely adapted by the system without requiring family rewriting;
+  essential meaning MUST NOT be silently clipped or inverted. Existing readable type size
+  takes precedence over fitting extra content (Story 2 scenarios 4 and 6).
 
 - **FR-007**: A successful empty-day read MUST produce "Vandaag geen afspraken";
   unsuccessful reads MUST produce the unavailable state when validity expires (Story 2 scenario 3).
 
-- **FR-008**: Authorized family editors MUST be able to replace or remove one active plain
-  text message. Family MUST explicitly choose an end date/time for each message in the
-  display timezone, later than its effective time; there is no automatic expiry default.
-  A missing or invalid end date/time MUST block publication with an editor-visible reason.
-  Expiry MUST NOT appear as a programme appointment. While powered, removal MUST occur
-  no later than the chosen expiry, including during network outages. The readable length
-  limit MUST be established during layout validation (Story 3 scenarios 1–5).
+- **FR-008**: Family MUST maintain appointments and messages in the same shared Google
+  Calendar. Saving is submission; no separate status view, confirmation or correction action
+  is required. Message start/end come from the saved calendar item. A valid supplied end
+  MUST be honored; a missing, unspecified or non-positive end MUST automatically resolve
+  to the end of the item's start day in the display timezone. Long text MUST be made readable
+  through wrapping, space adaptation or faithful concise wording without inventing facts or
+  changing names, times or negations. If faithful adaptation cannot be established, show a
+  neutral notice that a calendar item cannot be displayed fully, never misleading shortened
+  wording or silently retained old text. This notice requires no family acknowledgment.
+  Expiry is not a programme appointment; while powered, removal MUST complete by the
+  resolved expiry, including during network outages (Story 3 scenarios 1–5).
 
 - **FR-009**: The system MUST pick up valid appointment/message changes and manual
   removals through periodic updates, using a documented configurable cadence suited
@@ -270,8 +282,8 @@ record separately what was published, retrieved, and visibly refreshed.
 - **Display Appointment**: Approved short title, occurrence identity, start/end time,
   all-day status, and cancellation state; belongs to a display day when intervals overlap.
 
-- **Family Message**: One approved text, effective time, mandatory family-chosen end
-  date/time in the display timezone, and editor authorization; expiry is not an appointment.
+- **Family Message**: Calendar occurrence identity, source text, readable display text,
+  effective time, resolved expiry, and editor authorization; expiry is not an appointment.
 
 - **Display Edition**: Selected day/programme/message, content identity, successful source
   validation time, validity deadline, and normal or unavailable presentation state.
@@ -297,8 +309,10 @@ record separately what was published, retrieved, and visibly refreshed.
   Separate capacity checks MUST confirm finished appointments remain when all fit,
   ongoing/upcoming items outrank finished items during overflow, and selected timed
   items remain chronologically ordered.
-  Additional message checks MUST reject missing or invalid end date/times and verify
-  removal at explicit expiry while powered, including without connectivity.
+  Additional message checks MUST demonstrate automatic end-time repair and faithful
+  adaptation of long text without family intervention, plus removal at resolved expiry
+  while powered, including without connectivity. Include names, times and negations in
+  the acceptance fixtures so that an attractive but incorrect summary fails acceptance.
 
 - **SC-003**: Every case in a failure set covering interrupted content, corrupted content,
   rejected access, publication loss, offline reboot, and invalid local time avoids presenting
@@ -337,9 +351,11 @@ record separately what was published, retrieved, and visibly refreshed.
   during overflow are confirmed choices. The detailed within-group overflow ordering
   in FR-006 remains a proposed deterministic default for planning.
 
-- Explicit family-chosen message end date/time, without an automatic default, is confirmed.
-  The message-entry tool remains a planning choice; agenda-based entry was an example,
-  not an adopted implementation decision.
+- One shared calendar for all entries and automatic handling of normal input imperfections
+  are confirmed. Explicit-end-only and separate-input proposals are superseded. Default
+  message classification uses a case-insensitive `Bericht:` title prefix, removed from
+  displayed wording; unmarked entries remain appointments. Multiple active messages use
+  the most recently started occurrence, with occurrence ID as a deterministic tie-breaker.
 
 - The intended workflow is a calendar prepared in advance with occasional family edits,
   not time-critical live messaging. Periodic update cadence is configurable, documented
@@ -354,7 +370,7 @@ record separately what was published, retrieved, and visibly refreshed.
 - Existing connectivity, account access, calendar sharing, compatible purchased hardware,
   and a suitable power supply are dependencies to verify, not completed prerequisites.
 
-- Actual panel revision/driver, content encoding, message-entry tool, readable capacities,
+- Actual panel revision/driver, content encoding, readable capacities,
   font sizes, and enclosure design belong to planning and physical validation. This spec
   does not turn the brief's format or library suggestions into binding choices.
 
