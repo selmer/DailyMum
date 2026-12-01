@@ -6,16 +6,18 @@ The PNG sibling is a preview; implementation renders with Pillow on the NAS.
 
 ## Canvas and Regions
 
-Logical canvas: 800 x 480, white background, black type/rules. Red is available only for
-important meaning; this candidate needs no red accent for an ordinary section heading.
+Logical canvas: 800 x 480, white background, black body text. The first separator and
+the "Vandaag" heading use a restrained red accent (#b02020 in previews); all other type
+and the message separator remain black. Only these three colors occur in the PNG palette.
+These accents indicate structure, not urgency; wording remains understandable without color.
 Use a pinned licensed font matched to the reference, with actual glyph metrics determining
 fit. No browser controls, interaction or decorative images.
 
 | Region | Reference geometry | Content |
 |--------|--------------------|---------|
-| Day header | Center x=400; baselines y=46/114/159 | Intro 30 px, weekday bold 64 px, full date 36 px |
-| First separator | x=28..772, y=193 | Black 2 px rule |
-| Programme label | x=32, baseline y=240 | Vandaag, bold 28 px |
+| Day header | Combined sentence centered x=400, baseline y=100; date baseline y=159 | Entire sentence regular 42 px with normal word spacing; date 36 px |
+| First separator | x=28..772, y=193 | Red 2 px rule |
+| Programme label | x=32, baseline y=240 | Vandaag, red bold 28 px |
 | Two agenda rows | Baselines y=298/359; time x=32, title x=174 | Time bold and title regular, 36 px |
 | Message separator | x=28..772, y=393 | Black 2 px rule |
 | Family message | Center x=400, baseline y=440 | 30 px; one reference line |
@@ -23,6 +25,11 @@ fit. No browser controls, interaction or decorative images.
 
 Coordinates describe the editable candidate; they do not prove readability at the actual
 chair-side distance. Example text is synthetic. Dates follow the configured local day.
+The principal's 2026-12-01 correction supersedes the reference's separate introductory
+and weekday lines: "Vandaag is het dinsdag" is one centered sentence sharing a baseline.
+Weekday names use lowercase, following the principal's subsequent correction.
+Its measured width must fit all seven Dutch weekdays. Every word has identical size and
+normal weight: the weekday receives no separate emphasis, per the principal's correction.
 
 ## Capacity and Text Fit
 

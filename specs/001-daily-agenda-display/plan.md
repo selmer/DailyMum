@@ -68,7 +68,8 @@ to actual panel measurements. No guarantee of instantaneous or flicker-free refr
 a few family editors. Use the [version 2 concept](../../design/agenda-concept-v2.svg) as
 the candidate layout: two event rows, centered weekday/date, fixed time/title columns
 and a separate message area. See [screen-layout.md](contracts/screen-layout.md).
-Weekday 64 px, agenda 36 px and message 30 px are reference sizes; text is adapted automatically
+The full heading is regular 42 px with no separate weekday emphasis; agenda 36 px and
+message 30 px are reference sizes. Text is adapted automatically
 without a family-facing character-limit rejection. Capacity and typography remain subject to
 physical validation, not a claim that the concept is approved for placement.
 

@@ -3,7 +3,13 @@
 **Input**: Design documents in `specs/001-daily-agenda-display/`.
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md).
-**Status**: Tasks generated only. All implementation and execution evidence is pending.
+**Status**: The local preview slice is implemented and accepted; full hardware/live-source
+implementation remains pending. See evidence/local-preview.md and the local-slice section.
+
+**Local slice update, 2026-12-01**: The principal explicitly approved example-agenda-to-PNG
+without hardware and despite open review items. T001 and the separately recorded local
+tasks T044–T046 may advance without G0/G1/G2. This does not pass, remove or bypass those
+hardware/live transport gates for integrated implementation; the other tasks stay pending.
 
 **Tests**: Include the contract, functional and physical verification explicitly required
 by the specification and constitution. A host test never passes a physical criterion.
@@ -29,7 +35,7 @@ Paths below are proposed deliverables, not existing working commands or implemen
 **Purpose**: Establish a small reproducible workspace and identify the physical hardware.
 No account provisioning, permission change, deployment or purchase is implied by a task.
 
-- [ ] T001 Create the NAS package and dependency configuration in `nas/pyproject.toml` and `nas/src/dailymum/__init__.py`, using the project-approved Python/Pillow baseline and no application server.
+- [X] T001 Create the NAS package and dependency configuration in `nas/pyproject.toml` and `nas/src/dailymum/__init__.py`, using the project-approved Python/Pillow baseline and no application server.
 
 - [ ] T002 [P] Create the firmware build skeleton in `firmware/platformio.ini` and `firmware/src/main.cpp`, with no embedded credentials and a synthetic-only initial mode.
 
@@ -108,9 +114,9 @@ offline expiry, midnight, clock errors and recovery without real Google source c
 
 - [ ] T025 [US4] Implement bounded redacted diagnostics in `nas/src/dailymum/evidence.py` and `firmware/src/evidence.cpp`; cite [data-model.md §Maintenance Evidence](data-model.md#maintenance-evidence): `Maintenance Evidence.timestamp`, `Maintenance Evidence.component`, `Maintenance Evidence.operation`, `Maintenance Evidence.edition sequence`, `Maintenance Evidence.result`, `Maintenance Evidence.reason code`, `Maintenance Evidence.pixel digest prefix`, `Maintenance Evidence.duration`, `Maintenance Evidence.optional observed refresh completion`; preserve unknown retrieval/display status (depends on T023–T024).
 
-- [ ] T026 [US4] Run the synthetic outage/expiry/cache/clock cases and three power plus three Wi-Fi restoration trials, recording physical completion, recovery cycles and SC-003/004/007 evidence in `specs/001-daily-agenda-display/evidence/us4.md` (depends on T025; actual board required).
+- [ ] T026 [US4] Integrate the continuously powered autonomous date display in `firmware/src/main.cpp` and `nas/src/dailymum/cli.py`, making the full runtime executable for recovery trials without deploying to the installation (depends on T025).
 
-- [ ] T027 [US4] Integrate the continuously powered autonomous date display in `firmware/src/main.cpp` and `nas/src/dailymum/cli.py`, and record its bench-release boundary in `specs/001-daily-agenda-display/evidence/us4.md` without deploying to the installation (depends on T026).
+- [ ] T027 [US4] Run the synthetic outage/expiry/cache/clock cases and three power plus three Wi-Fi restoration trials on the integrated runtime, recording physical completion, recovery cycles, SC-003/004/007 evidence and the bench-release boundary in `specs/001-daily-agenda-display/evidence/us4.md` (depends on T026; actual board required).
 
 ## Phase 5: User Story 2 — Today's Programme (P2)
 
@@ -224,6 +230,23 @@ Source Snapshot T021; Display Edition T008/T022; Device State T022/T023;
 Maintenance Evidence T025. The canonical rules remain in data-model.md and contracts.
 
 ## Notes
+
+## Approved Hardware-Independent Local Slice
+
+These are narrow fixture-based tasks, not completion of the full live-source or device stories.
+They are deliberately independent of the unavailable board, OAuth and anonymous Drive probes.
+
+- [X] T044 [US1] Implement the fixture-to-PNG CLI in `nas/src/dailymum/__main__.py` and `nas/src/dailymum/preview.py`, using the existing reference layout and local normalization without accounts or device access (depends on T001).
+
+- [X] T045 [US1] Cover local-day selection, cancellation, finished retention, missing-end repair, full-word wrapping/neutral fallback and real CLI image output in `nas/tests/test_preview.py`, with synthetic inputs in `tests/fixtures/example-calendar.json` and `tests/fixtures/long-calendar.json` (depends on T044).
+
+- [X] T046 [US1] Record actual CLI captures and independent local image acceptance in `specs/001-daily-agenda-display/evidence/local-preview.md`, keeping live Google/hardware/reader evidence explicitly unverified (depends on T045).
+
+## Original Task Generation Totals
+
+- [X] T048 [US1] Add restrained red accents and exact three-color preview output in `nas/src/dailymum/preview.py`, cover palette and allowed red regions in `nas/tests/test_preview.py`, regenerate both PNGs and record independent acceptance in `specs/001-daily-agenda-display/evidence/local-preview.md` (depends on T047; principal-requested color accents).
+
+- [X] T047 [US1] Put the introductory phrase and weekday on one centered baseline in `nas/src/dailymum/preview.py`, cover every weekday in `nas/tests/test_preview.py`, and record independent PNG acceptance in `specs/001-daily-agenda-display/evidence/local-preview.md` (depends on T046; principal-requested layout correction).
 
 All 43 tasks are initially unchecked. Story task counts: US1 6, US4 8, US2 6, US3 6;
 setup 4, foundation 9, final 4. No source files, accounts or services were created by generation.

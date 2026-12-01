@@ -1,0 +1,8 @@
+{
+  "timeZone": "Europe/Amsterdam",
+  "items": [
+    {"id": "coffee", "summary": "Koffie drinken", "start": {"dateTime": "2026-12-01T10:30:00+01:00"}},
+    {"id": "visit", "summary": "Bezoek van de kinderen", "start": {"dateTime": "2026-12-01T14:00:00+01:00"}},
+    {"id": "message", "summary": "Bericht: Papa is niet boodschappen doen. Hij is thuis en krijgt om 14:00 bezoek.", "start": {"dateTime": "2026-12-01T08:00:00+01:00"}, "end": {"dateTime": "2026-12-01T16:00:00+01:00"}}
+  ]
+}

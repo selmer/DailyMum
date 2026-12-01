@@ -9,7 +9,7 @@
 **Input**: Project owner's supplied brief, "E-ink agendascherm voor mijn moeder":
 an unattended, remotely maintained display for day orientation, today's programme,
 and short family messages. The approved architecture and hardware are governed by
-the DailyMum Constitution v1.0.0.
+the DailyMum Constitution v1.1.0.
 
 ## Clarifications
 
@@ -189,7 +189,8 @@ record separately what was published, retrieved, and visibly refreshed.
 
 - **FR-002**: Recurring information MUST retain fixed positions, use high contrast and
   large readable text, and omit animation and decorative clutter. Important information
-  MUST remain understandable without color; red is reserved for importance (SC-001).
+  MUST remain understandable without color. Restrained red structural accents are allowed
+  without implying urgency, following the project owner's color direction (SC-001).
 
 - **FR-003**: The system MUST use a configurable display timezone, initially Europe/Amsterdam,
   for date selection and day rollover (Story 1 scenario 2 and timezone edge cases).

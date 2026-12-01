@@ -1,9 +1,9 @@
 <!--
 Sync Impact Report
-Version: unratified scaffold -> 1.0.0 (initial adoption from the supplied project brief).
-Modified principles: five placeholder principles replaced with I-V below.
-Added sections: Architecture and Constraints; Development and Verification.
-Removed sections: none; placeholder examples removed.
+Version: 1.0.0 -> 1.1.0 (project-owner-authorized restrained color-accent guidance).
+Modified principles: I. Calm, Accessible Orientation (restrained red structural accents).
+Added sections: none.
+Removed sections: none.
 Template synchronization: not required; dependent templates read this file at runtime.
 Deferred decisions: panel revision/driver, payload format, message entry, freshness limits
 and fallback, USB supply, and enclosure. No unresolved governance placeholders.
@@ -20,8 +20,9 @@ and little simultaneous information. The weekday MUST have greater visual promin
 than the exact date. Initial content MUST comprise day/date, today's relevant calendar
 items, and short family messages. Audio, animations, interactive controls, notification
 interruptions, and decorative clutter MUST NOT be required or introduced.
-Red MUST be reserved for important information; meaning MUST remain understandable
-without color alone. Physical readability MUST be verified on the actual panel at the
+Red MAY provide restrained structural accents as well as important information, following
+the project owner's 2026-12-01 direction; it MUST NOT imply urgency without cause.
+Meaning MUST remain understandable without color alone. Physical readability MUST be verified on the actual panel at the
 intended chair-side viewing distance, rather than inferred from a desktop preview.
 
 ### II. Preserve the Architecture and Privacy Boundary
@@ -139,4 +140,4 @@ project brief; the amendment date MUST change only when the constitution changes
 Unresolved implementation choices MUST be settled in specifications or plans without
 being presented as already adopted decisions.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
