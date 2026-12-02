@@ -42,6 +42,25 @@ Use an authorized-user token file obtained via Google Desktop OAuth with the
 The authorized account must be able to read event details in the named shared calendar.
 Keep the token outside the repository and give only its owner filesystem access.
 
+To obtain that token, enable Google Calendar API for the dedicated DailyMum Google
+Cloud project and download its OAuth client JSON for the **Desktop app** type.
+On the computer where you will approve consent in a browser, run:
+
+```sh
+mkdir -p -m 700 ~/.config/dailymum
+bun nas/calendar-setup.ts /path/to/desktop-client.json ~/.config/dailymum/calendar-token.json
+```
+
+Open the printed Google consent URL in a browser on that computer. The helper
+uses [Google's Desktop flow](https://developers.google.com/identity/protocols/oauth2/native-app)
+with PKCE, a state check and a loopback callback. It writes the token with mode
+0600, refuses to overwrite an existing file, and never prints credentials.
+Grant access from an account that can read the dedicated shared calendar.
+That Calendar scope permits event reads for calendars accessible to the Google
+account. The DailyMum reader separately restricts requests to the configured
+secondary calendar. For NAS use, transfer or mount the token privately and
+keep it out of the repository, Drive and the ESP32.
+
 ```sh
 umask 077
 nas/.venv/bin/dailymum --google-calendar "$DAILYMUM_CALENDAR_LINK" \

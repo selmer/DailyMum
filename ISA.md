@@ -1,6 +1,6 @@
 ---
-phase: learn
-progress: 8/9
+phase: climbing
+progress: 9/10
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 3
 resumed_at: 2026-12-01T22:49:58.277Z
@@ -72,10 +72,11 @@ family administration and no claim that a preview proves physical readability.
 - [ ] ISC-9: The supplied shared calendar produces a local preview using a read-only
   NAS authorization. Falsifier: run the real CLI against the configured calendar and
   verify the local output without publishing the calendar or image.
+- [x] ISC-10: Desktop consent produces an owner-only token consumable by the NAS reader. Falsifier: synthetic OAuth round trip with token-format readback.
 
 ## Anti-criteria
 
-- No account access, deployment or device tests occur in this local slice.
+- The example fixture mode remains offline. Calendar consent grants event read access only. No deployment, publication or device changes occur in this slice.
 - No silent semantic shortening, external text service or family correction workflow.
 - Existing hardware feasibility gates stay unverified; preview cannot close them.
 
@@ -92,6 +93,7 @@ family administration and no claim that a preview proves physical readability.
 | ISC-7 | bash | Validity changes without altering visible pixels | exit 0 | python3 -m unittest discover -s nas/tests -v | literal |
 | ISC-8 | bash | Fixture adapter reads one calendar with bounded day and pages | exit 0 | python3 -m unittest discover -s nas/tests -v | literal |
 | ISC-9 | manual | Real shared calendar renders locally under read-only access | live probe passes | Run documented authorized calendar preview CLI | literal |
+| ISC-10 | bash | Desktop helper handles verified loopback callback | reader-compatible token at mode 0600 | bun test nas/tests/calendar-setup.test.ts | literal |
 
 ## Decisions
 
@@ -121,11 +123,15 @@ family administration and no claim that a preview proves physical readability.
 
 ## Status
 
+2026-12-02 calendar milestone: `nas/calendar-setup.ts` prepares a Calendar events read-only grant for ISC-9. The synthetic local callback test passed 18 assertions for scope, PKCE, state, overwrite protection, and mode 0600. The installed Google auth reader expects the refresh token and Desktop client fields that the helper writes. The 16 NAS tests passed and the synthetic CLI rendered an 800 × 480 PNG in the temporary environment with Calendar dependencies installed. The ISA bar reported six pre-existing findings, none on ISC-10.
+
 ISC-8: Sixteen unittest cases pass in total. The Calendar tests exercise the DST day
 boundary, paginated responses through the renderer, restricted fields, private entries
 and failure on a later page. CLI help exposes the fixture and Calendar modes.
-ISC-9 is unverified pending Google OAuth consent for the NAS application. No real
-calendar data was read or published. The Drive connector has no Calendar tool.
+ISC-9: Desktop consent completed and Google accepted a refresh of the locally saved
+mode-0600 read-only token (HTTP 200). The intended shared secondary calendar ID is
+not configured. No calendar data was read or published, and unattended NAS operation
+is still unverified.
 
 ISC-7: Thirteen tests pass. Both fixture PNGs were regenerated and independently viewed:
 the two sizes preserve hierarchy, the longer message and overflow label fit, and the
