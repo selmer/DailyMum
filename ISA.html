@@ -1428,7 +1428,7 @@ td code { font-size: 11px; padding: 1px 5px; }
       <span class="brand-divider">·</span>
       <div class="brand-context">ISA</div>
     </div>
-    <div class="brand-tag">13/13 criteria closed</div>
+    <div class="brand-tag">22/22 criteria closed</div>
   </header>
 
   <div class="doc-header">Ideal State Artifact</div>
@@ -1438,11 +1438,11 @@ td code { font-size: 11px; padding: 1px 5px; }
   <dl class="metadata">
     <div class="meta-line"><dt>slug</dt><dd class="mono">dailymum</dd></div>
     <div class="meta-line"><dt>updated</dt><dd class="mono">—</dd></div>
-    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span> <span class="badge phase"><span class="label">Iteration</span> ×3</span></dd></div>
+    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span> <span class="badge phase"><span class="label">Iteration</span> ×4</span></dd></div>
     <div class="meta-line meta-progress"><dt>progress</dt><dd><div class="progress-rail">
     <span class="text">PROGRESS</span>
     <div class="rail"><div class="fill" style="width:100%"></div></div>
-    <span class="text"><span class="num">13</span> / 13 <span style="opacity:.6">·</span> 100%</span>
+    <span class="text"><span class="num">22</span> / 22 <span style="opacity:.6">·</span> 100%</span>
   </div></dd></div>
   </dl>
 
@@ -1493,7 +1493,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <div class="section-eyebrow"><span class="num">03</span>Criteria</div>
   <section class="section section-criteria" id="section-criteria">
     <h2>Criteria <a class="anchor-link" href="#section-criteria" aria-label="link to section">#</a></h2>
-<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">13</span><span class="lbl">passed</span></span></div>
+<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">22</span><span class="lbl">passed</span></span></div>
 <ul class="isc-list">
 <li class="isc passed"><a id="ISC-1"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-1</span><span class="isc-body">A documented local CLI reads synthetic Calendar-shaped JSON and writes a</span></li>
 </ul>
@@ -1535,6 +1535,15 @@ td code { font-size: 11px; padding: 1px 5px; }
 <li class="isc passed"><a id="ISC-11"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-11</span><span class="isc-body">The synthetic producer emits the fixed v1 bundle layout. Falsifier: independent header, hash, and golden bit-order assertions.</span></li>
 <li class="isc passed"><a id="ISC-12"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-12</span><span class="isc-body">Each synthetic fallback frame contains only its permitted visual content. Falsifier: decoded frame comparison with the expected agenda variants.</span></li>
 <li class="isc passed"><a id="ISC-13"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-13</span><span class="isc-body">Encoded expiry matches the source freshness, display day, and message limits. Falsifier: decoded deadline assertions across a DST transition.</span></li>
+<li class="isc passed"><a id="ISC-14"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-14</span><span class="isc-body">The worker produces a fresh v1 edition from a single snapshot. Falsifier: decode the freshness header from the container-produced bundle.</span></li>
+<li class="isc passed"><a id="ISC-15"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-15</span><span class="isc-body">The worker updates exactly one tagged synthetic Drive file. Falsifier: transport contract test with fixed same-ID readback.</span></li>
+<li class="isc passed"><a id="ISC-16"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-16</span><span class="isc-body">The worker never sends a real calendar bundle to the synthetic publication target. Falsifier: forbidden-source test with zero outgoing requests.</span></li>
+<li class="isc passed"><a id="ISC-17"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-17</span><span class="isc-body">The synthetic worker can publish a visually distinct replacement. Falsifier: compare the normal raster digest for variants A and B.</span></li>
+<li class="isc passed"><a id="ISC-18"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-18</span><span class="isc-body">The worker publishes again without an operator command. Falsifier: observe increasing verified sequences from one continuously running worker.</span></li>
+<li class="isc passed"><a id="ISC-19"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-19</span><span class="isc-body">The worker requires approval for the exact calendar before any real publication request. Falsifier: a missing or mismatched approval causes zero network requests.</span></li>
+<li class="isc passed"><a id="ISC-20"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-20</span><span class="isc-body">The publication snapshot contains only the approved display data. Falsifier: exercise the exact renderer projection with raw Calendar fixtures.</span></li>
+<li class="isc passed"><a id="ISC-21"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-21</span><span class="isc-body">A real edition can update only its dedicated Drive destination. Falsifier: a mismatched destination marker causes zero uploads.</span></li>
+<li class="isc passed"><a id="ISC-22"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-22</span><span class="isc-body">Kermit renews the approved calendar edition on the live link without manual writes. Falsifier: two consecutive scheduled Drive editions fail exact anonymous readback.</span></li>
 </ul>
   </section>
 
@@ -1543,7 +1552,10 @@ td code { font-size: 11px; padding: 1px 5px; }
     <h2>Anti-criteria <a class="anchor-link" href="#section-anti-criteria" aria-label="link to section">#</a></h2>
 
 <ul>
-<li>The example fixture mode remains offline. Calendar consent grants event read access only. No deployment, publication or device changes occur in this slice.</li>
+<li>The fixture CLI remains offline. The Calendar grant is read-only. Drive writes require</li>
+</ul>
+<p>the separate app-file grant. A real Calendar publish also requires an explicit source disclosure and a dedicated destination bound to that source.</p>
+<ul>
 <li>No silent semantic shortening, external text service or family correction workflow.</li>
 <li>Existing hardware feasibility gates stay unverified; preview cannot close them.</li>
 </ul>
@@ -1553,7 +1565,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-test-strategy" id="section-test-strategy">
     <h2>Test Strategy <a class="anchor-link" href="#section-test-strategy" aria-label="link to section">#</a></h2>
 
-<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>ISC-1</td><td>bash</td><td>CLI creates an 800 x 480 PNG</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-2</td><td>bash</td><td>Fixture normalization is correct</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-3</td><td>bash</td><td>Full words fit or an honest notice is used</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-4</td><td>manual</td><td>Reference-based image acceptance</td><td>independent pass</td><td>View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png</td><td>literal</td></tr><tr><td>ISC-5</td><td>bash</td><td>One-line header fits all weekdays</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-6</td><td>bash</td><td>Palette and restricted red regions match the design</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-7</td><td>bash</td><td>Validity changes without altering visible pixels</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-8</td><td>bash</td><td>Fixture adapter reads one calendar with bounded day and pages</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-9</td><td>manual</td><td>Real shared calendar renders locally under read-only access</td><td>live probe passes</td><td>Run documented authorized calendar preview CLI</td><td>literal</td></tr><tr><td>ISC-10</td><td>bash</td><td>Desktop helper handles verified loopback callback</td><td>reader-compatible token at mode 0600</td><td>bun test nas/tests/calendar-setup.test.ts</td><td>literal</td></tr><tr><td>ISC-11</td><td>bash</td><td>Bundle matches v1 layout</td><td>exact bytes and digests</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-12</td><td>bash</td><td>Programme-only and generic-safe omit expired content</td><td>expected decoded pixels</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-13</td><td>bash</td><td>Deadlines match source limits</td><td>seconds match fixture and DST cases</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr></tbody></table>
+<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>ISC-1</td><td>bash</td><td>CLI creates an 800 x 480 PNG</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-2</td><td>bash</td><td>Fixture normalization is correct</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-3</td><td>bash</td><td>Full words fit or an honest notice is used</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-4</td><td>manual</td><td>Reference-based image acceptance</td><td>independent pass</td><td>View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png</td><td>literal</td></tr><tr><td>ISC-5</td><td>bash</td><td>One-line header fits all weekdays</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-6</td><td>bash</td><td>Palette and restricted red regions match the design</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-7</td><td>bash</td><td>Validity changes without altering visible pixels</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-8</td><td>bash</td><td>Fixture adapter reads one calendar with bounded day and pages</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-9</td><td>manual</td><td>Real shared calendar renders locally under read-only access</td><td>live probe passes</td><td>Run documented authorized calendar preview CLI</td><td>literal</td></tr><tr><td>ISC-10</td><td>bash</td><td>Desktop helper handles verified loopback callback</td><td>reader-compatible token at mode 0600</td><td>bun test nas/tests/calendar-setup.test.ts</td><td>literal</td></tr><tr><td>ISC-11</td><td>bash</td><td>Bundle matches v1 layout</td><td>exact bytes and digests</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-12</td><td>bash</td><td>Programme-only and generic-safe omit expired content</td><td>expected decoded pixels</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-13</td><td>bash</td><td>Deadlines match source limits</td><td>seconds match fixture and DST cases</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-14</td><td>bash</td><td>Worker renders a fresh v1 edition</td><td>matching header with conservative freshness</td><td>worker CLI and publisher unit test</td><td>literal</td></tr><tr><td>ISC-15</td><td>bash</td><td>Worker writes one authorized synthetic file</td><td>verified same-ID media update</td><td>bun test nas/tests/publisher.test.ts</td><td>literal</td></tr><tr><td>ISC-16</td><td>bash</td><td>Worker blocks real calendar publication</td><td>no outgoing request</td><td>bun test nas/tests/publisher.test.ts</td><td>literal</td></tr><tr><td>ISC-17</td><td>bash</td><td>Synthetic replacement changes the normal raster</td><td>different normal raster digests</td><td>bun test nas/tests/publisher.test.ts</td><td>literal</td></tr><tr><td>ISC-18</td><td>bash</td><td>A single worker publishes again on schedule</td><td>two increasing verified sequences</td><td>NAS watch trace</td><td>literal</td></tr><tr><td>ISC-19</td><td>bash</td><td>Scope disclosure to one approved calendar</td><td>zero network requests with absent or mismatched approval</td><td>bun test nas/tests/publisher.test.ts</td><td>literal</td></tr><tr><td>ISC-20</td><td>bash</td><td>Limit publication snapshot</td><td>only allowed fields from eligible events</td><td>bun test nas/tests/calendar-publication.test.ts</td><td>literal</td></tr><tr><td>ISC-21</td><td>bash</td><td>Keep synthetic and calendar destinations distinct</td><td>zero uploads when target marker differs</td><td>bun test nas/tests/publisher.test.ts</td><td>literal</td></tr><tr><td>ISC-22</td><td>bash</td><td>Keep the approved live edition refreshed</td><td>two increasing verified sequences from one Kermit service</td><td>Compose logs and live Drive readback</td><td>literal</td></tr></tbody></table>
   </section>
 
   <div class="section-eyebrow"><span class="num">06</span>Decisions</div>
@@ -1591,6 +1603,7 @@ td code { font-size: 11px; padding: 1px 5px; }
 <ul class="isc-list">
 <li class="isc pending"><a id="D-auto-2026-12-01T20"></a><span class="isc-glyph">○</span><span class="isc-id">D-auto-2026-12-01T20</span><span class="isc-body">28:02.321Z: Auto-resumed from complete to learn at 2026-12-01T20:28:02.321Z — iteration 2</span></li>
 <li class="isc pending"><a id="D-auto-2026-12-01T22"></a><span class="isc-glyph">○</span><span class="isc-id">D-auto-2026-12-01T22</span><span class="isc-body">49:58.277Z: Auto-resumed from complete to learn at 2026-12-01T22:49:58.277Z — iteration 3</span></li>
+<li class="isc pending"><a id="D-auto-2026-12-02T19"></a><span class="isc-glyph">○</span><span class="isc-id">D-auto-2026-12-02T19</span><span class="isc-body">29:50.047Z: Auto-resumed from complete to learn at 2026-12-02T19:29:50.047Z — iteration 4</span></li>
 </ul>
   </section>
 
@@ -1598,6 +1611,16 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-status" id="section-status">
     <h2>Status <a class="anchor-link" href="#section-status" aria-label="link to section">#</a></h2>
 
+<p>Kermit live publication, ISC-22: The Compose worker published sequences 1796249702 and 1796250006 304 seconds apart. Each independently downloaded 288256-byte edition matched its authenticated Drive readback byte for byte. The first edition's matching normal frame reached panel sleep on the ESP32. The container was running with zero restarts at the final check. It uses read-only token mounts, owner-only 0600 token files and no published ports. The ESP32 live link and Wi-Fi profile were provisioned in RAM for this run.</p>
+<p>First approved live Calendar edition: the Fedora worker initialized the dedicated Drive output and verified sequence 1796249462 after upload. The file's owner-only baseline was checked before adding the approved unlisted reader link. The anonymous direct endpoint returned the exact 288256 bytes matched to the authenticated readback, including the header and all three frame digests. This was a single publication. Kermit scheduling and ESP32 retrieval of this real edition have no evidence from this run.</p>
+<p>Calendar publication preparation, ISC-19–21: The real Calendar API accepted the read-only field projection. Synthetic API tests proved that absent or mismatched approval performs zero requests, rejected visibility and fields stay out of the renderer snapshot, and a mismatched destination marker or searchable Drive permission performs zero uploads. Live publication remains unperformed.</p>
+<p>2026-12-02 scheduled test, ISC-17–18: One temporary Kermit worker returned <code>published_verified</code> for consecutive B sequences 1796242217 and 1796242280 with the configured 60-second pause. A and B used the same Drive ID with distinct normal-frame digests. Six Bun tests and 16 Python tests passed.</p>
+<p>2026-12-02 live Kermit probe, ISC-15 / T059: The NAS created one synthetic Drive file and returned <code>published_verified</code> for sequences 1796240572 and</p>
+<ol>
+<li>Both uploads were read back byte-for-byte through the file ID</li>
+</ol>
+<p>persisted by the worker. A separate SSH check found the state at mode 0600, the temporary credential directory removed, and no running probe container. The file's sharing permissions were left untouched. Continuous publication and anonymous ESP32 retrieval were outside this probe.</p>
+<p>2026-12-02 publisher milestone, ISC-14–16: The built image rendered a fresh 288256-byte v1 synthetic bundle at mode 0600 with the network disabled, a read-only root filesystem and separate mounts. The host CLI refused a second publisher under its held lock. Six Bun tests (179 assertions) and 16 Python tests passed. The Drive test verified one synthetic file creation, same-ID updates, rejection of different readback bytes, monotonic retries, and zero requests for real-calendar publication. This local milestone preceded the live Kermit probe under T059.</p>
 <p>ISC-11–13: The fixture CLI emitted a 288256-byte v1 bundle with mode 0600. Three bundle tests passed 57 assertions, covering bit order, all digests, independent deadlines, both Amsterdam DST changes, and unchanged programme geometry in both message layouts. All 16 NAS preview and Calendar tests passed. This is the fixture producer slice only. Managed sequence allocation, firmware consumption, unattended NAS operation and publication remain outside this milestone.</p>
 <p>2026-12-02 calendar milestone: <code>nas/calendar-setup.ts</code> prepares a Calendar events read-only grant for ISC-9. The synthetic local callback test passed 18 assertions for scope, PKCE, state, overwrite protection, and mode 0600. The installed Google auth reader expects the refresh token and Desktop client fields that the helper writes. The 16 NAS tests passed and the synthetic CLI rendered an 800 × 480 PNG in the temporary environment with Calendar dependencies installed. The ISA bar reported six pre-existing findings, none on ISC-10.</p>
 <p>ISC-8: Sixteen unittest cases pass in total. The Calendar tests exercise the DST day boundary, paginated responses through the renderer, restricted fields, private entries and failure on a later page. CLI help exposes the fixture and Calendar modes. ISC-9: The real Calendar CLI read the designated shared secondary calendar using the Calendar events read-only grant on 2026-12-02 and rendered today's preview locally. The report identified one displayed appointment, zero overflow, and an 800 × 480 PNG. The preview was written with mode 0600 in a private local directory. Calendar identifiers, event details, and the preview were not published. Unattended NAS operation remains unverified.</p>
@@ -1613,7 +1636,7 @@ td code { font-size: 11px; padding: 1px 5px; }
 
   <footer class="footer">
     <div class="left">~/LocalDocuments/dailymum/ISA.md</div>
-    <div class="right">Rendered · 2026-12-02 18:10:57 UTC</div>
+    <div class="right">Rendered · 2026-12-02 22:20:43 UTC</div>
   </footer>
 
 </div>

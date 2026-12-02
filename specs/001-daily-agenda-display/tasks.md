@@ -66,6 +66,22 @@ Bench preview follow-up (2026-12-02), independent of Drive and the integrated bu
 
 - [X] T056 Verify autonomous repeat polling within one powered, RAM-provisioned ESP32 session, including Wi-Fi fallback, retry backoff and unchanged active flash after invalid responses. See `firmware/evidence/automatic-polling.md`. Unified panel expiry and persistent provisioning remain open under T023–T027.
 
+- [X] T057 Run the network poller and panel together in one ESP32 bench image. Confirm the valid stored raster reaches panel sleep and that a deliberately held network task cannot delay a shortened synthetic expiry. See `firmware/evidence/combined-runtime.md`. A positive replacement, direct visual observation and reboot provisioning remain open.
+
+- [X] T058 Build the NAS synthetic publisher and verify the container renders offline, the Drive transport updates one dedicated file with byte-exact readback, and real calendar publication is rejected. See `ISA.md` ISC-14–16 and `nas/README.md`.
+
+- [X] T059 After app-file Drive consent, run the synthetic publisher on the NAS. Two editions were read back under the same Drive ID with increasing sequences. See `ISA.md` live Kermit probe. Synthetic link access and physical ESP32 retrieval are separate.
+
+- [X] T060 Verify anonymous ESP32 retrieval of the Kermit test edition and match its raster to panel-driver sleep. Restore the original Drive permissions. See `firmware/evidence/combined-runtime.md`. Full G1 propagation and physical appearance remain separate.
+
+- [X] T061 Verify that a different synthetic raster published to the same Drive ID reaches the display without new provisioning. Observe consecutive publications from one temporary Kermit watcher. See `firmware/evidence/combined-runtime.md`.
+
+- [X] T062 Verify autonomous polling after a simulated device network pause and a controlled ESP32 restart using a temporary saved profile. Verify cleanup of the profile, token and share. Cold power and access-point recovery trials remain under T027.
+
+- [X] T063 Publish one approved calendar edition to its dedicated Drive output and verify anonymous byte-exact download under unlisted reader permission. See `ISA.md`. Permanent Kermit scheduling and ESP32 binding remain separate.
+
+- [X] T064 Run Kermit's approved calendar worker on the five-minute cadence. Verify same-link downloads of two scheduled editions against the authenticated Drive bytes and match the first edition to panel-driver sleep. See `ISA.md` ISC-22. Persistent ESP32 provisioning for the live link remains separate.
+
 **Purpose**: Prove the chosen path before implementing the complete source/render pipeline.
 All story implementation depends on this phase, including G0/G1/G2 evidence.
 

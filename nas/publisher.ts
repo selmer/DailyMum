@@ -1,0 +1,184 @@
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, mkdtemp, open, readFile, rename, rm, stat } from "node:fs/promises";
+import { isAbsolute, join, resolve } from "node:path";
+import { buildCalendarBundle, buildFixtureBundle } from "./display-bundle";
+import { publicationCalendarId, publicationSnapshot } from "./calendar-publication";
+import { assertPrivateToken, driveClient, fileIdPattern, type Destination } from "./drive-publisher";
+
+type Source = { kind: "synthetic"; variant?: "a" | "b" } | { kind: "calendar"; calendar: string; tokenFile: string };
+type Disclosure = { calendarId: string; fields: string[]; audience: string };
+type Config = { stateDir: string; source: Source; driveTokenFile?: string; intervalSeconds: number; disclosure?: Disclosure };
+type State = { sequence: string; driveFile?: string; driveReady?: boolean; calendarBinding?: string };
+type Action = "preview" | "init-drive" | "publish" | "watch";
+const displayFields = ["times", "titles", "messages"];
+
+export function configFrom(value: unknown): Config {
+  const c = value as Partial<Config>;
+  if (!c || typeof c.stateDir !== "string" || !isAbsolute(c.stateDir)) throw new Error("Set an absolute private stateDir");
+  const intervalSeconds = c.intervalSeconds ?? 300;
+  if (!Number.isInteger(intervalSeconds) || intervalSeconds < 30 || intervalSeconds > 900) throw new Error("Interval must be 30–900 seconds");
+  if (c.source?.kind === "synthetic" && c.source.variant !== undefined &&
+      c.source.variant !== "a" && c.source.variant !== "b") throw new Error("Invalid synthetic variant");
+  if (c.source?.kind !== "synthetic" && (c.source?.kind !== "calendar" ||
+      typeof c.source.calendar !== "string" || !c.source.calendar ||
+      typeof c.source.tokenFile !== "string" || !isAbsolute(c.source.tokenFile))) throw new Error("Invalid source configuration");
+  if (c.driveTokenFile !== undefined && (typeof c.driveTokenFile !== "string" || !isAbsolute(c.driveTokenFile))) throw new Error("Invalid Drive token path");
+  return { stateDir: c.stateDir, source: c.source, driveTokenFile: c.driveTokenFile, intervalSeconds, disclosure: c.disclosure };
+}
+
+function authorizeAction(config: Config, action: Action) {
+  if (action === "preview") return;
+  if (!config.driveTokenFile) throw new Error("A separate drive.file token is required");
+  if (config.source.kind === "synthetic") return;
+  const approval = config.disclosure;
+  if (!approval || approval.audience !== "anyone-with-link" || !Array.isArray(approval.fields) ||
+      approval.fields.length !== displayFields.length || !displayFields.every(field => approval.fields.includes(field))) {
+    throw new Error("Explicit approval for link-readable calendar publication is required");
+  }
+  const id = publicationCalendarId(config.source.calendar);
+  if (approval.calendarId !== id) throw new Error("Disclosure approval belongs to a different calendar");
+  return id;
+}
+
+async function stateFrom(path: string): Promise<State> {
+  let state;
+  try { state = JSON.parse(await readFile(path, "utf8")); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { sequence: "0" };
+    throw error;
+  }
+  if (typeof state?.sequence !== "string" || !/^\d{1,20}$/.test(state.sequence) || BigInt(state.sequence) > 0xffffffffffffffffn ||
+      (state.driveFile !== undefined && (typeof state.driveFile !== "string" || !fileIdPattern.test(state.driveFile))) ||
+      (state.driveReady !== undefined && typeof state.driveReady !== "boolean") ||
+      (state.calendarBinding !== undefined && (typeof state.calendarBinding !== "string" || !/^[a-f0-9]{64}$/.test(state.calendarBinding))) ||
+      ((state.driveReady || state.calendarBinding) && !state.driveFile)) {
+    throw new Error("The publisher state is invalid");
+  }
+  return state;
+}
+
+async function saveState(directory: string, state: State) {
+  const temporary = join(directory, `.state-${randomUUID()}`);
+  try {
+    const file = await open(temporary, "wx", 0o600);
+    try { await file.writeFile(JSON.stringify(state) + "\n"); await file.sync(); }
+    finally { await file.close(); }
+    await rename(temporary, join(directory, "publisher.json"));
+    const parent = await open(directory, "r");
+    try { await parent.sync(); } finally { await parent.close(); }
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+export async function workerAction(config: Config, action: Exclude<Action, "watch">, fetcher: typeof fetch = fetch) {
+  const approvedCalendar = authorizeAction(config, action);
+  const destination: Destination = approvedCalendar ? "calendar" : "synthetic";
+  const calendarBinding = approvedCalendar ? createHash("sha256").update(approvedCalendar).digest("hex") : undefined;
+  await mkdir(config.stateDir, { recursive: true, mode: 0o700 });
+  const dir = await stat(config.stateDir);
+  if (!dir.isDirectory() || (dir.mode & 0o077)) throw new Error("Publisher state directory must be private");
+  const state = await stateFrom(join(config.stateDir, "publisher.json"));
+  if (action !== "preview" && state.driveFile && state.calendarBinding !== calendarBinding) {
+    throw new Error("This state directory belongs to a different publisher destination");
+  }
+
+  if (action === "init-drive") {
+    const drive = await driveClient(config.driveTokenFile!, destination, calendarBinding, fetcher);
+    if (!state.driveFile) {
+      state.driveFile = await drive.reserveId();
+      state.calendarBinding = calendarBinding;
+      await saveState(config.stateDir, state);
+    }
+    await drive.ensureFile(state.driveFile);
+    state.driveReady = true;
+    await saveState(config.stateDir, state);
+    return { result: destination === "calendar" ? "calendar_destination_ready" : "synthetic_destination_ready" };
+  }
+
+  if (action === "publish" && !state.driveReady) throw new Error("Initialize the Drive file before publishing");
+  const start = new Date();
+  const epoch = BigInt(Math.floor(start.getTime() / 1000));
+  const sequence = epoch > BigInt(state.sequence) ? epoch : BigInt(state.sequence) + 1n;
+  const temporary = await mkdtemp(join(config.stateDir, ".cycle-"));
+  try {
+    const target = join(temporary, "edition.bundle");
+    if (config.source.kind === "synthetic") {
+      const fixture = join(temporary, "fixture.json");
+      const at = (minutes: number) => ({ dateTime: new Date(start.getTime() + minutes * 60000).toISOString() });
+      const localDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(start);
+      const message = config.source.variant === "b" ? "Dit is de tweede testeditie." : "Dit is een test zonder privégegevens.";
+      await Bun.write(fixture, JSON.stringify({ timeZone: "Europe/Amsterdam", items: [
+        { id: "visit", summary: "Proefafspraak DailyMum", start: { date: localDate } },
+        { id: "message", summary: `Bericht: ${message}`, start: at(-5), end: at(45) },
+      ] }));
+      await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true);
+    } else if (approvedCalendar) {
+      const fixture = join(temporary, "publication-snapshot.json");
+      await Bun.write(fixture, JSON.stringify(await publicationSnapshot(approvedCalendar, config.source.tokenFile, start, fetcher)));
+      await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true);
+    } else {
+      await assertPrivateToken(config.source.tokenFile);
+      await buildCalendarBundle(config.source.calendar, config.source.tokenFile, start.toISOString(), sequence, target);
+    }
+
+    // Reserve the sequence durably before any outgoing write. An upload that
+    // timed out may have succeeded remotely, so retries must not reuse it.
+    state.sequence = sequence.toString();
+    await saveState(config.stateDir, state);
+    if (action === "preview") {
+      await rename(target, join(config.stateDir, "preview.bundle"));
+      return { result: "local_preview", sequence: state.sequence };
+    }
+    const drive = await driveClient(config.driveTokenFile!, destination, calendarBinding, fetcher);
+    const bytes = Buffer.from(await Bun.file(target).arrayBuffer());
+    if (bytes.readBigUInt64LE(56) <= BigInt(Math.floor(Date.now() / 1000))) throw new Error("Bundle expired before publish");
+    await drive.publish(state.driveFile!, bytes);
+    return { result: "published_verified", sequence: state.sequence };
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+async function main() {
+  const [first, second, third, ...extra] = Bun.argv.slice(2);
+  const locked = first === "--locked";
+  const action = (locked ? second : first) as Action;
+  const path = locked ? third : second;
+  if (!["preview", "init-drive", "publish", "watch"].includes(action) || !path || extra.length || (!locked && third)) {
+    throw new Error("Usage: bun nas/publisher.ts preview|init-drive|publish|watch PRIVATE_CONFIG_JSON");
+  }
+  const config = configFrom(await Bun.file(path).json());
+  if (authorizeAction(config, action)) await assertPrivateToken(path);
+  if (!locked) {
+    await mkdir(config.stateDir, { recursive: true, mode: 0o700 });
+    if ((await stat(config.stateDir)).mode & 0o077) throw new Error("Publisher state directory must be private");
+    const child = Bun.spawn(["flock", "-n", "-F", join(config.stateDir, "publisher.lock"),
+      process.execPath, import.meta.path, "--locked", action, resolve(path)], { stdout: "inherit", stderr: "inherit" });
+    for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => child.kill(signal));
+    process.exitCode = await child.exited;
+    return;
+  }
+  if (action !== "watch") { console.log(JSON.stringify(await workerAction(config, action))); return; }
+  let retry = 15;
+  for (;;) {
+    let seconds = config.intervalSeconds;
+    try {
+      console.log(JSON.stringify(await workerAction(config, "publish")));
+      retry = 15;
+    } catch {
+      console.error(JSON.stringify({ result: "cycle_failed", retrySeconds: retry }));
+      seconds = retry;
+      retry = Math.min(config.intervalSeconds, retry * 2);
+    }
+    await Bun.sleep(seconds * 1000);
+  }
+}
+
+if (import.meta.main) {
+  try { await main(); }
+  catch {
+    console.error("DailyMum publisher failed. Check private configuration, authorization, state lock and source availability.");
+    process.exitCode = 1;
+  }
+}

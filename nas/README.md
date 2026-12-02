@@ -1,4 +1,4 @@
-# DailyMum local preview
+# DailyMum NAS worker and local preview
 
 This first slice reads synthetic, already-expanded Google-Calendar-shaped occurrences
 from JSON and produces a black/white/red 800 x 480 palette PNG, with restrained red accents
@@ -30,9 +30,8 @@ use the compact two-line variant; if full meaning still cannot fit, a neutral no
 shown without asking family to repair input. No silent truncation or external text model.
 The JSON report contains counts and expiry, not private source text or identifiers.
 
-This is an offline static preview. No device reconnect, expiry-driven physical refresh,
-Drive publishing, OAuth, panel driver or reader-suitability acceptance is implemented.
-The JSON report carries the edition's validity deadline. The PNG has no validity footer.
+This command runs offline. The JSON report carries the edition's validity deadline.
+The PNG has no validity footer.
 
 ## Read a shared Google Calendar locally
 
@@ -70,7 +69,7 @@ nas/.venv/bin/dailymum --google-calendar "$DAILYMUM_CALENDAR_LINK" \
 Set the link and token path privately. The reader requests only the display day and the
 event fields the renderer uses, skips explicitly private events, and fails closed on a
 failed or incomplete read. This command writes a local PNG only. It does not publish to
-Drive or schedule updates. The production NAS consent and unattended refresh are later steps.
+Drive or schedule updates.
 
 ## Build a synthetic v1 display bundle
 
@@ -88,3 +87,85 @@ same programme without the message, and the generic unavailable screen. The
 example uses an explicit bench sequence and a fixed fixture time. The file is
 written atomically with mode 0600. No Drive, real Calendar source, or ESP32 is
 accessed by this command.
+
+## Publish a synthetic edition from the NAS
+
+The worker refreshes one edition every five minutes by default. It generates all
+three frames from one snapshot, advances a sequence in persistent state, and
+verifies each upload by reading the bytes back from the same Drive file. Each
+worker holds a filesystem lock for its state directory. On errors it retries
+with backoff and the device can keep using its existing bundle until it expires.
+The service needs outbound HTTPS and has no incoming ports.
+
+Enable the Google Drive API in the DailyMum Cloud project. On the computer with
+the browser and Google Desktop OAuth client JSON, authorize the separate Drive
+grant. Keep the existing Calendar token for read-only access.
+
+```sh
+bun nas/calendar-setup.ts --drive /path/to/desktop-client.json ~/.config/dailymum/drive-token.json
+```
+
+Choose a private NAS configuration directory and a separate private state directory
+owned by the UID/GID running the service. Prepare both with mode 0700. Transfer the
+Drive token privately as `drive-token.json` with mode 0600 to the configuration
+directory. Save this worker configuration there as `publisher.json`:
+
+```json
+{
+  "stateDir": "/var/lib/dailymum",
+  "source": { "kind": "synthetic" },
+  "driveTokenFile": "/run/dailymum/drive-token.json",
+  "intervalSeconds": 300
+}
+```
+
+With the directories and service UID/GID set in `DAILYMUM_STATE_DIR`,
+`DAILYMUM_CONFIG_DIR`, `DAILYMUM_UID` and `DAILYMUM_GID`:
+
+```sh
+docker compose -f deploy/compose.yaml build
+docker compose -f deploy/compose.yaml run --rm dailymum preview /run/dailymum/publisher.json
+docker compose -f deploy/compose.yaml run --rm dailymum init-drive /run/dailymum/publisher.json
+docker compose -f deploy/compose.yaml run --rm dailymum publish /run/dailymum/publisher.json
+docker compose -f deploy/compose.yaml up -d
+```
+
+`init-drive` creates one private file named `DailyMum synthetic bundle.bin` and
+records its ID in the state directory. Keep that directory across container
+restarts. The worker leaves Drive permissions unchanged. If testing anonymous
+ESP32 retrieval, explicitly share only this synthetic file and provision its
+link separately.
+
+For a visible replacement test, publish with `"source": {"kind":"synthetic","variant":"a"}`,
+then run the worker with `variant` set to `"b"` and the same state directory.
+The variants use different test messages. The default is A.
+
+For private real-calendar rendering, use `preview` and replace `source` with
+`{"kind":"calendar","calendar":"<shared-calendar-link>","tokenFile":"/run/dailymum/calendar-token.json"}`.
+This writes `preview.bundle` to the state directory with mode 0600.
+
+## Configure publication of a display-safe calendar
+
+After the owner approves one dedicated calendar for link-readable display, use
+a **different private state directory** from the synthetic worker. Use
+`source.kind: "calendar"` as above and keep the read-only Calendar token and
+the app-file Drive token in separate private files. In the owner-only publisher
+config, record the scope of the approval:
+
+```json
+{
+  "calendarId": "<approved-calendar-id>@group.calendar.google.com",
+  "audience": "anyone-with-link",
+  "fields": ["times", "titles", "messages"]
+}
+```
+
+Put this object at `disclosure` in the worker config. The ID must match the
+configured Calendar source. Only enter display-safe text in the dedicated
+calendar. The publication reader omits private and confidential entries and
+selects titles and timing for rendering, with `Bericht:` interpreted by the
+existing layout. Free text in a title or message is the text for the display.
+
+`init-drive` prepares a dedicated file for this source. Before publishing, the
+worker checks the file binding and allows only its owner and an optional
+unlisted reader link. Drive sharing is configured separately after approval.

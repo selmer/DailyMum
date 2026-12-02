@@ -1,0 +1,28 @@
+services:
+  dailymum:
+    build:
+      context: ../nas
+    user: "${DAILYMUM_UID:-1000}:${DAILYMUM_GID:-1000}"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+    tmpfs:
+      - /tmp:mode=1777
+    volumes:
+      - type: bind
+        source: "${DAILYMUM_STATE_DIR:?Set the private NAS state directory}"
+        target: /var/lib/dailymum
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${DAILYMUM_CONFIG_DIR:?Set the private NAS configuration directory}"
+        target: /run/dailymum
+        read_only: true
+        bind:
+          create_host_path: false

@@ -3,11 +3,14 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setupCalendar } from "../calendar-setup";
+import { driveScope, setupCalendar, setupDrive } from "../calendar-setup";
 
 const calendarScope = "https://www.googleapis.com/auth/calendar.events.readonly";
 
-test("Desktop consent checks callback state and saves a private Calendar-only refresh grant", async () => {
+test.each([
+  { name: "Calendar", scope: calendarScope, setupGrant: setupCalendar },
+  { name: "Drive", scope: driveScope, setupGrant: setupDrive },
+])("Desktop consent saves a private grant for $name only", async ({ scope, setupGrant }) => {
   const directory = await mkdtemp(join(tmpdir(), "dailymum-oauth-test-"));
   try {
     const client = join(directory, "client.json");
@@ -15,7 +18,7 @@ test("Desktop consent checks callback state and saves a private Calendar-only re
     await Bun.write(client, JSON.stringify({ installed: { client_id: "synthetic-client", client_secret: "synthetic-secret" } }));
     const started = Promise.withResolvers<URL>();
     let exchanges = 0;
-    const setup = setupCalendar(client, token, started.resolve, (async (input, init) => {
+    const setup = setupGrant(client, token, started.resolve, (async (input, init) => {
       exchanges++;
       expect(input).toBe("https://oauth2.googleapis.com/token");
       expect(init?.redirect).toBe("error");
@@ -23,11 +26,11 @@ test("Desktop consent checks callback state and saves a private Calendar-only re
       expect(body.get("code")).toBe("synthetic-code");
       expect(body.get("redirect_uri")).toBe(redirect.href);
       expect(createHash("sha256").update(body.get("code_verifier")!).digest("base64url")).toBe(url.searchParams.get("code_challenge"));
-      return Response.json({ refresh_token: "synthetic-refresh", scope: calendarScope });
+      return Response.json({ refresh_token: "synthetic-refresh", scope });
     }) as typeof fetch);
     const url = await Promise.race([started.promise, setup.then(() => { throw new Error("Missing consent URL"); })]);
     expect(url.origin).toBe("https://accounts.google.com");
-    expect(url.searchParams.get("scope")).toBe(calendarScope);
+    expect(url.searchParams.get("scope")).toBe(scope);
     expect(url.searchParams.get("access_type")).toBe("offline");
     expect(url.searchParams.get("client_secret")).toBeNull();
     const redirect = new URL(url.searchParams.get("redirect_uri")!);
@@ -44,9 +47,9 @@ test("Desktop consent checks callback state and saves a private Calendar-only re
     expect((await stat(token)).mode & 0o777).toBe(0o600);
     expect(await Bun.file(token).json()).toEqual({
       type: "authorized_user", client_id: "synthetic-client", client_secret: "synthetic-secret",
-      refresh_token: "synthetic-refresh", token_uri: "https://oauth2.googleapis.com/token", scopes: [calendarScope],
+      refresh_token: "synthetic-refresh", token_uri: "https://oauth2.googleapis.com/token", scopes: [scope],
     });
-    await expect(setupCalendar(client, token, () => { throw new Error("Unexpected second consent"); }))
+    await expect(setupGrant(client, token, () => { throw new Error("Unexpected second consent"); }))
       .rejects.toThrow("already exists");
     expect((await readdir(directory)).sort()).toEqual(["client.json", "token.json"]);
   } finally {

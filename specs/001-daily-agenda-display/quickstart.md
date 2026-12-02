@@ -1,8 +1,8 @@
 # Quickstart and Validation Guide
 
-**Status**: Planned commands for the implementation phase. No application, Compose file,
-firmware build, test suite, credential setup or hardware verification exists yet.
-Do not treat the command names below as already runnable. No actual IDs or secrets appear.
+**Status**: The commands below describe the planned validation gates. For the
+implemented synthetic worker commands and Compose setup, see
+[NAS worker guide](../../nas/README.md#publish-a-synthetic-edition-from-the-nas).
 
 ## Prerequisites
 

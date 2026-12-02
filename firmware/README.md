@@ -163,7 +163,12 @@ still a bench provisioning flow and does not poll Drive.
 `--libraries "$PWD/firmware/libraries"`. The nominal poll interval is 300 seconds.
 After the safe boot refresh, send `RUN`, SSID, Wi-Fi password and synthetic Drive
 file ID as four newline-delimited inputs over raw USB serial at 115200 baud.
-Use the local secret-aware provisioning process. Credentials remain in RAM.
+Use the local secret-aware provisioning process. `RUN` keeps the supplied
+profile in RAM. `SAVE` accepts the same inputs and stores the profile in the
+DailyMum NVS namespace so the next boot resumes polling. Use it only with
+explicit approval for this board. This build has no flash encryption.
+`CLEAR` removes the saved entry and stops polling without formatting the
+filesystem. A logical NVS deletion does not securely overwrite old flash cells.
 
 The network task reconnects, synchronizes its clock and validates candidate bytes
 before publishing a new active file. Only flash activation and frame reads share
@@ -175,5 +180,8 @@ Matching pixels can adopt a newer validated expiry without a physical refresh.
 The `-DDAILYMUM_RUNTIME_BENCH` build flag enables 30-second polling and a
 synthetic-only deadline cap. It injects a 90-second pause into the network task
 across that deadline. The normal build does not use this cap or pause.
+The independent `-DDAILYMUM_RUNTIME_FAST_POLL` build uses 30-second polling with
+normal panel timing and normal deadlines. Its `NETPAUSE` command suspends device
+polls for 45 seconds. `REBOOT` restarts after the required refresh spacing.
 The probe does not exercise unattended provisioning after reboot, redirects,
 resource-key links, or simultaneous positive Drive replacement and panel update.

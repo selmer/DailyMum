@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { link, lstat, open, realpath, unlink } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
-const scope = "https://www.googleapis.com/auth/calendar.events.readonly";
+export const calendarScope = "https://www.googleapis.com/auth/calendar.events.readonly";
+export const driveScope = "https://www.googleapis.com/auth/drive.file";
 const tokenEndpoint = "https://oauth2.googleapis.com/token";
 const callbackPath = "/calendar-oauth";
 
@@ -12,6 +13,19 @@ export async function setupCalendar(
   show: (url: URL) => void,
   exchange: typeof fetch = fetch,
 ) {
+  return setupGrant(calendarScope, clientPath, tokenPath, show, exchange);
+}
+
+export async function setupDrive(
+  clientPath: string,
+  tokenPath: string,
+  show: (url: URL) => void,
+  exchange: typeof fetch = fetch,
+) {
+  return setupGrant(driveScope, clientPath, tokenPath, show, exchange);
+}
+
+async function setupGrant(scope: string, clientPath: string, tokenPath: string, show: (url: URL) => void, exchange: typeof fetch) {
   const directory = await realpath(dirname(resolve(tokenPath)));
   const repo = await realpath(join(import.meta.dir, ".."));
   const location = relative(repo, directory);
@@ -84,7 +98,7 @@ export async function setupCalendar(
     if (!response.ok) throw new Error(`Google did not exchange the authorization code (HTTP ${response.status}).`);
     const grant = await response.json() as { refresh_token?: unknown; scope?: unknown };
     if (typeof grant?.refresh_token !== "string" || !grant.refresh_token || grant.scope !== scope) {
-      throw new Error("Google did not return an offline grant for exactly the requested Calendar scope.");
+      throw new Error("Google did not return an offline grant for exactly the requested scope.");
     }
 
     const temporary = join(directory, `.dailymum-${randomBytes(12).toString("hex")}`);
@@ -108,18 +122,21 @@ export async function setupCalendar(
 
 if (import.meta.main) {
   const args = Bun.argv.slice(2);
+  const drive = args[0] === "--drive";
+  if (drive) args.shift();
   if (args.length !== 2) {
-    console.error("Usage: bun nas/calendar-setup.ts DESKTOP_CLIENT_JSON PRIVATE_TOKEN_JSON");
+    console.error("Usage: bun nas/calendar-setup.ts [--drive] DESKTOP_CLIENT_JSON PRIVATE_TOKEN_JSON");
     process.exitCode = 2;
   } else {
     try {
-      await setupCalendar(args[0], args[1], url => console.log(`Open on this computer:\n${url.href}`));
-      console.log("Read-only Google Calendar token saved.");
+      const setup = drive ? setupDrive : setupCalendar;
+      await setup(args[0], args[1], url => console.log(`Open on this computer:\n${url.href}`));
+      console.log(drive ? "App-file Google Drive token saved." : "Read-only Google Calendar token saved.");
     } catch (error) {
       if (error instanceof Error && !('code' in error) && !['SyntaxError', 'TypeError'].includes(error.name)) {
         console.error(error.message);
       } else {
-        console.error("Calendar setup failed while accessing Google or the local files.");
+        console.error("OAuth setup failed while accessing Google or the local files.");
       }
       process.exitCode = 1;
     }

@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 25/29
+progress: 30/33
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -58,9 +58,13 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [x] HW-24: An ESP32 receipt of SNTP time enables the stored agenda without a USB timestamp. Probe: network-sync trace followed by the expected physical driver refresh.
 - [x] HW-25: One provisioning message drives repeated Drive polls from disconnected Wi-Fi. Probe: timestamped two-cycle serial trace.
 - [x] HW-26: Repeated polls of an invalid Drive response preserve the active flash bundle. Probe: repeated active digest readback.
-- [ ] HW-27: The combined firmware reaches panel sleep using the persisted Drive frame. Probe: integrated runtime trace with a matching raster digest.
-- [ ] HW-28: A held network task cannot delay the panel's scheduled expiry fallback. Probe: measured hardware refresh before the shortened synthetic deadline during the hold.
-- [ ] HW-29: A changed valid Drive payload refreshes the panel automatically. Probe: same-file positive update in the combined runtime.
+- [x] HW-27: The combined firmware reaches panel sleep using the persisted Drive frame. Probe: integrated runtime trace with a matching raster digest.
+- [x] HW-28: A held network task cannot delay the panel's scheduled expiry fallback. Probe: measured hardware refresh before the shortened synthetic deadline during the hold.
+- [x] HW-29: A changed valid Drive payload refreshes the panel automatically. Probe: same-file positive update in the combined runtime.
+- [x] HW-30: The combined runtime refreshes with a synthetic frame published by Kermit. Probe: match the NAS edition sequence and raster digest to the frame that reached panel sleep.
+- [x] HW-31: The runtime resumes polling after reset with an explicitly saved profile. Probe: USB trace of a restart without transmitting provisioning input.
+- [ ] HW-32: The ESP32 rejoins its configured access point after three isolated AP outages. Probe: Wi-Fi unavailable in the USB trace during each outage, then station association after each restore.
+- [ ] HW-33: The ESP32 resumes the display cycle after genuine power removal. Probe: verified power-on resets with automatic recovery and matching raster readback across three trials.
 
 ## Anti-criteria
 
@@ -101,6 +105,10 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-27 | bash | Poll and display within one build | matching persisted raster and completed refresh | USB trace | literal |
 | HW-28 | bash | Held network worker overlaps deadline | safe refresh finishes within deadline | USB trace | literal |
 | HW-29 | bash | Activate changed Drive payload through same URL | matching new raster reaches sleep | USB trace | literal |
+| HW-30 | bash | Display the NAS-published edition | matching sequence and digest reach sleep | authenticated source readback and USB trace | literal |
+| HW-31 | bash | Resume polling with stored configuration | automatic network recovery after reset | USB trace | literal |
+| HW-32 | bash | Rejoin a real restarted access point | three automatic associations | temporary AP station list and USB trace | literal |
+| HW-33 | manual | Recover after cold power restoration | three automatic display cycles | physical or instrumented power cut and USB trace | literal |
 
 ## Decisions
 
@@ -113,6 +121,34 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - 2026-12-02: You confirmed the mode switch is A and the ribbon runs through the e-paper adapter. Waveshare supports a passive adapter/FFC extension in this connection. The requested USB test can proceed.
 
 ## Status
+
+HW-32: Two of three physical access-point shutdown trials reassociated in
+16.2 s and 31.3 s. The third timed out after 320 s with no station seen.
+The isolated AP established Wi-Fi association, but the separate SNTP
+preflight timed out. This is partial link-layer evidence, not a pass.
+HW-33 remains open: the workstation could not operate the ESP32's USB port
+power, and no independent power cut was observed. See `evidence/combined-runtime.md`.
+
+HW-31: A controlled ESP32 restart was followed by safe-frame sleep, loading
+the saved profile, SNTP synchronization and an accepted Drive poll without any
+new USB provisioning. The test removed the NVS entry afterward. Physical power
+cycling and access-point interruption still require separate evidence.
+
+HW-30: The standard runtime fetched Kermit's synthetic Drive edition 1796240576
+anonymously. The frame digest matched the authenticated reference readback, and
+the panel driver reported sleep at uptime 255930 ms. The original Drive
+permissions were verified after revocation. See `evidence/combined-runtime.md`.
+
+HW-27: Integrated firmware polled the anonymous Drive URL while the panel
+updated. It rejected the raw fixture and reached normal panel sleep using the
+stored sequence 1796236804 with the matching raster hash. The same receiver
+and selector ran on separate ESP32 tasks. Evidence: `evidence/combined-runtime.md`.
+HW-28: Safe panel sleep completed 22845 ms before the effective synthetic expiry,
+while the separate network task was still in its injected 90000 ms hold. All
+measured refresh gaps exceeded 180000 ms. The panel was not directly observed.
+HW-29: Kermit published synthetic A then B to the same Drive ID. The running
+ESP32 displayed both expected raster digests, with the respective sleep
+completions at uptime 255921 and 473206 ms. B needed no new provisioning.
 
 Storage-to-panel bench scope: this independent sketch boots with the built-in
 safe frame. It opens the already populated LittleFS partition without formatting

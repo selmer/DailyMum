@@ -1,9 +1,9 @@
 ---
-phase: complete
-progress: 13/13
+phase: learn
+progress: 22/22
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
-iteration: 3
-resumed_at: 2026-12-01T22:49:58.277Z
+iteration: 4
+resumed_at: 2026-12-02T19:29:50.047Z
 resumed_from_phase: complete
 ---
 # DailyMum: Local Agenda-to-PNG Slice
@@ -76,10 +76,21 @@ family administration and no claim that a preview proves physical readability.
 - [x] ISC-11: The synthetic producer emits the fixed v1 bundle layout. Falsifier: independent header, hash, and golden bit-order assertions.
 - [x] ISC-12: Each synthetic fallback frame contains only its permitted visual content. Falsifier: decoded frame comparison with the expected agenda variants.
 - [x] ISC-13: Encoded expiry matches the source freshness, display day, and message limits. Falsifier: decoded deadline assertions across a DST transition.
+- [x] ISC-14: The worker produces a fresh v1 edition from a single snapshot. Falsifier: decode the freshness header from the container-produced bundle.
+- [x] ISC-15: The worker updates exactly one tagged synthetic Drive file. Falsifier: transport contract test with fixed same-ID readback.
+- [x] ISC-16: The worker never sends a real calendar bundle to the synthetic publication target. Falsifier: forbidden-source test with zero outgoing requests.
+- [x] ISC-17: The synthetic worker can publish a visually distinct replacement. Falsifier: compare the normal raster digest for variants A and B.
+- [x] ISC-18: The worker publishes again without an operator command. Falsifier: observe increasing verified sequences from one continuously running worker.
+- [x] ISC-19: The worker requires approval for the exact calendar before any real publication request. Falsifier: a missing or mismatched approval causes zero network requests.
+- [x] ISC-20: The publication snapshot contains only the approved display data. Falsifier: exercise the exact renderer projection with raw Calendar fixtures.
+- [x] ISC-21: A real edition can update only its dedicated Drive destination. Falsifier: a mismatched destination marker causes zero uploads.
+- [x] ISC-22: Kermit renews the approved calendar edition on the live link without manual writes. Falsifier: two consecutive scheduled Drive editions fail exact anonymous readback.
 
 ## Anti-criteria
 
-- The example fixture mode remains offline. Calendar consent grants event read access only. No deployment, publication or device changes occur in this slice.
+- The fixture CLI remains offline. The Calendar grant is read-only. Drive writes require
+  the separate app-file grant. A real Calendar publish also requires an explicit source
+  disclosure and a dedicated destination bound to that source.
 - No silent semantic shortening, external text service or family correction workflow.
 - Existing hardware feasibility gates stay unverified; preview cannot close them.
 
@@ -100,6 +111,15 @@ family administration and no claim that a preview proves physical readability.
 | ISC-11 | bash | Bundle matches v1 layout | exact bytes and digests | bun test nas/tests/display-bundle.test.ts | literal |
 | ISC-12 | bash | Programme-only and generic-safe omit expired content | expected decoded pixels | bun test nas/tests/display-bundle.test.ts | literal |
 | ISC-13 | bash | Deadlines match source limits | seconds match fixture and DST cases | bun test nas/tests/display-bundle.test.ts | literal |
+| ISC-14 | bash | Worker renders a fresh v1 edition | matching header with conservative freshness | worker CLI and publisher unit test | literal |
+| ISC-15 | bash | Worker writes one authorized synthetic file | verified same-ID media update | bun test nas/tests/publisher.test.ts | literal |
+| ISC-16 | bash | Worker blocks real calendar publication | no outgoing request | bun test nas/tests/publisher.test.ts | literal |
+| ISC-17 | bash | Synthetic replacement changes the normal raster | different normal raster digests | bun test nas/tests/publisher.test.ts | literal |
+| ISC-18 | bash | A single worker publishes again on schedule | two increasing verified sequences | NAS watch trace | literal |
+| ISC-19 | bash | Scope disclosure to one approved calendar | zero network requests with absent or mismatched approval | bun test nas/tests/publisher.test.ts | literal |
+| ISC-20 | bash | Limit publication snapshot | only allowed fields from eligible events | bun test nas/tests/calendar-publication.test.ts | literal |
+| ISC-21 | bash | Keep synthetic and calendar destinations distinct | zero uploads when target marker differs | bun test nas/tests/publisher.test.ts | literal |
+| ISC-22 | bash | Keep the approved live edition refreshed | two increasing verified sequences from one Kermit service | Compose logs and live Drive readback | literal |
 
 ## Decisions
 
@@ -126,8 +146,52 @@ family administration and no claim that a preview proves physical readability.
   acceptance remain outside this milestone.
 - D-auto-2026-12-01T20:28:02.321Z: Auto-resumed from complete to learn at 2026-12-01T20:28:02.321Z — iteration 2
 - D-auto-2026-12-01T22:49:58.277Z: Auto-resumed from complete to learn at 2026-12-01T22:49:58.277Z — iteration 3
+- D-auto-2026-12-02T19:29:50.047Z: Auto-resumed from complete to learn at 2026-12-02T19:29:50.047Z — iteration 4
 
 ## Status
+
+Kermit live publication, ISC-22: The Compose worker published sequences
+1796249702 and 1796250006 304 seconds apart. Each independently downloaded
+288256-byte edition matched its authenticated Drive readback byte for byte.
+The first edition's matching normal frame reached panel sleep on the ESP32.
+The container was running with zero restarts at the final check. It uses
+read-only token mounts, owner-only 0600 token files and no published ports.
+The ESP32 live link and Wi-Fi profile were provisioned in RAM for this run.
+
+First approved live Calendar edition: the Fedora worker initialized the
+dedicated Drive output and verified sequence 1796249462 after upload. The
+file's owner-only baseline was checked before adding the approved unlisted
+reader link. The anonymous direct endpoint returned the exact 288256 bytes
+matched to the authenticated readback, including the header and all three
+frame digests. This was a single publication. Kermit scheduling and ESP32
+retrieval of this real edition have no evidence from this run.
+
+Calendar publication preparation, ISC-19–21: The real Calendar API accepted the
+read-only field projection. Synthetic API tests proved that absent or mismatched
+approval performs zero requests, rejected visibility and fields stay out of the
+renderer snapshot, and a mismatched destination marker or searchable Drive
+permission performs zero uploads. Live publication remains unperformed.
+
+2026-12-02 scheduled test, ISC-17–18: One temporary Kermit worker returned
+`published_verified` for consecutive B sequences 1796242217 and 1796242280
+with the configured 60-second pause. A and B used the same Drive ID with
+distinct normal-frame digests. Six Bun tests and 16 Python tests passed.
+
+2026-12-02 live Kermit probe, ISC-15 / T059: The NAS created one synthetic
+Drive file and returned `published_verified` for sequences 1796240572 and
+1796240576. Both uploads were read back byte-for-byte through the file ID
+persisted by the worker. A separate SSH check found the state at mode 0600,
+the temporary credential directory removed, and no running probe container.
+The file's sharing permissions were left untouched. Continuous publication
+and anonymous ESP32 retrieval were outside this probe.
+
+2026-12-02 publisher milestone, ISC-14–16: The built image rendered a fresh
+288256-byte v1 synthetic bundle at mode 0600 with the network disabled, a read-only
+root filesystem and separate mounts. The host CLI refused a second publisher
+under its held lock. Six Bun tests (179 assertions) and 16 Python tests passed.
+The Drive test verified one synthetic file creation, same-ID updates, rejection of
+different readback bytes, monotonic retries, and zero requests for real-calendar
+publication. This local milestone preceded the live Kermit probe under T059.
 
 ISC-11–13: The fixture CLI emitted a 288256-byte v1 bundle with mode 0600. Three
 bundle tests passed 57 assertions, covering bit order, all digests, independent

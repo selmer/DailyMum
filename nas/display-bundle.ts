@@ -69,21 +69,27 @@ function programmeOnly(normal: Buffer) {
   return programme;
 }
 
-export async function buildFixtureBundle(input: string, now: string, sequence: bigint, output: string) {
+export async function buildFixtureBundle(input: string, now: string, sequence: bigint, output: string, liveClock = false) {
+  const source = await Bun.file(input).json();
+  if ((source.timeZone ?? "Europe/Amsterdam") !== "Europe/Amsterdam") throw new Error("Use an Amsterdam display-day fixture");
+  return buildBundle(["--input", resolve(input)], now, sequence, output, liveClock);
+}
+
+export async function buildCalendarBundle(calendar: string, token: string, now: string, sequence: bigint, output: string) {
+  return buildBundle(["--google-calendar", calendar, "--calendar-token-file", resolve(token)], now, sequence, output, true);
+}
+
+async function buildBundle(sourceArgs: string[], now: string, sequence: bigint, output: string, liveClock: boolean) {
   const milliseconds = Date.parse(now);
   if (!Number.isFinite(milliseconds) || milliseconds < 0 || !/(Z|[+-]\d{2}:\d{2})$/i.test(now)) {
     throw new Error("Supply an ISO date/time with an explicit UTC offset");
   }
   if (sequence <= 0n || sequence > 0xffffffffffffffffn) throw new Error("Sequence must be a positive uint64");
-  const source = await Bun.file(input).json();
-  if ((source.timeZone ?? "Europe/Amsterdam") !== "Europe/Amsterdam") throw new Error("Use an Amsterdam display-day fixture");
 
   const temporary = await mkdtemp(join(tmpdir(), "dailymum-bundle-"));
   try {
     const png = join(temporary, "normal.png");
-    const sourcePath = join(temporary, "fixture.json");
-    await Bun.write(sourcePath, JSON.stringify(source));
-    const report = JSON.parse(run(["python3", "-m", "dailymum", "--input", sourcePath, "--now", now, "--output", png], {
+    const report = JSON.parse(run([process.env.DAILYMUM_PYTHON || "python3", "-m", "dailymum", ...sourceArgs, "--now", now, "--output", png], {
       ...process.env, PYTHONPATH: join(repo, "nas/src"),
     }).toString());
     const size = run(["magick", "identify", "-format", "%wx%h", png]).toString();
@@ -97,10 +103,12 @@ export async function buildFixtureBundle(input: string, now: string, sequence: b
     const frames = [normal, programmeOnly(normal), safe];
 
     const seconds = Math.floor(milliseconds / 1000);
+    const issued = liveClock ? Math.floor(Date.now() / 1000) : seconds;
     const [dayStart, dayEnd] = displayDayBounds(seconds);
     const programmeEnd = Math.min(seconds + 7200, dayEnd);
     const normalEnd = Math.min(Math.floor(Date.parse(report.valid_until) / 1000), programmeEnd);
     if (!Number.isFinite(normalEnd) || normalEnd < seconds) throw new Error("The renderer returned an invalid deadline");
+    if (issued < seconds || issued >= programmeEnd) throw new Error("The snapshot is no longer current");
     const header = Buffer.alloc(headerBytes);
     header.write("DMUMEP01");
     header.writeUInt16LE(1, 8);
@@ -111,7 +119,7 @@ export async function buildFixtureBundle(input: string, now: string, sequence: b
     header[17] = 2;
     header.writeUInt32LE(frames.length * frameBytes, 20);
     header.writeBigUInt64LE(sequence, 24);
-    for (const [offset, value] of [[32, seconds], [40, seconds], [48, normalEnd], [56, programmeEnd], [160, dayStart], [168, dayEnd]]) {
+    for (const [offset, value] of [[32, seconds], [40, issued], [48, normalEnd], [56, programmeEnd], [160, dayStart], [168, dayEnd]]) {
       header.writeBigUInt64LE(BigInt(value), offset);
     }
     for (const [index, frame] of frames.entries()) createHash("sha256").update(frame).digest().copy(header, 64 + 32 * index);

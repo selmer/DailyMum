@@ -1,6 +1,8 @@
 #include <Arduino.h>
+#include <Preferences.h>
 #include <SPI.h>
 #include <WiFi.h>
+#include <atomic>
 #include <esp_crt_bundle.h>
 #include <esp_sntp.h>
 #include <esp_timer.h>
@@ -18,8 +20,12 @@ constexpr int safe = 2;
 SemaphoreHandle_t sharedLock = nullptr;
 struct Clock { uint64_t epoch; uint64_t uptime; } networkClock{};
 struct Config { char ssid[33]; char password[65]; char fileId[80]; } config{};
+constexpr char profileNamespace[] = "dailymum";
+constexpr char profileKey[] = "runtime-v1";
 bool provisioned = false;
 bool usableStorage = false;
+std::atomic<bool> stopNetwork{false};
+std::atomic<bool> networkStopped{true};
 uint64_t nextRefresh = 0;
 uint64_t shownEnd = 0;
 uint64_t shownSequence = 0;
@@ -29,6 +35,10 @@ uint8_t shownDigest[32];
 constexpr uint32_t pollPeriod = 30000;
 uint64_t benchEnd = 0;
 uint64_t holdAt = 0;
+#elif defined(DAILYMUM_RUNTIME_FAST_POLL)
+constexpr uint32_t pollPeriod = 30000;
+std::atomic<uint32_t> pauseNetworkUntil{0};
+bool restartRequested = false;
 #else
 constexpr uint32_t pollPeriod = 300000;
 #endif
@@ -55,12 +65,34 @@ bool readLine(char *out, size_t capacity) {
   return false;
 }
 
-bool provision() {
-  char command[12]{};
-  return readLine(command, sizeof(command)) && strcmp(command, "RUN") == 0 &&
-      readLine(config.ssid, sizeof(config.ssid)) && config.ssid[0] &&
-      readLine(config.password, sizeof(config.password)) && readLine(config.fileId, sizeof(config.fileId)) &&
-      config.fileId[0] && strspn(config.fileId, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == strlen(config.fileId);
+bool validProfile(const Config &profile) {
+  if (!memchr(profile.ssid, 0, sizeof(profile.ssid)) || !profile.ssid[0] ||
+      !memchr(profile.password, 0, sizeof(profile.password)) ||
+      !memchr(profile.fileId, 0, sizeof(profile.fileId)) || !profile.fileId[0]) return false;
+  return strspn(profile.fileId, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == strlen(profile.fileId);
+}
+
+bool readProfile(Config &profile) {
+  return readLine(profile.ssid, sizeof(profile.ssid)) &&
+      readLine(profile.password, sizeof(profile.password)) &&
+      readLine(profile.fileId, sizeof(profile.fileId)) && validProfile(profile);
+}
+
+bool loadProfile(Config &profile) {
+  Preferences store;
+  if (!store.begin(profileNamespace, true)) return false;
+  return store.getBytesLength(profileKey) == sizeof(profile) &&
+      store.getBytes(profileKey, &profile, sizeof(profile)) == sizeof(profile) && validProfile(profile);
+}
+
+bool saveProfile(const Config &profile) {
+  Preferences store;
+  return store.begin(profileNamespace) && store.putBytes(profileKey, &profile, sizeof(profile)) == sizeof(profile);
+}
+
+bool clearProfile() {
+  Preferences store;
+  return store.begin(profileNamespace) && (!store.isKey(profileKey) || store.remove(profileKey)) && !store.isKey(profileKey);
 }
 
 bool synchronize() {
@@ -129,7 +161,7 @@ void networkTask(void *) {
   bool held = false;
 #endif
   WiFi.persistent(false);
-  for (;;) {
+  while (!stopNetwork.load()) {
 #ifdef DAILYMUM_RUNTIME_BENCH
     uint64_t hold;
     { Lock lock; hold = holdAt; }
@@ -142,6 +174,11 @@ void networkTask(void *) {
     if (hold && !held && mono() + 90000 >= hold) { delay(100); continue; }
 #endif
     if (mono() < nextPoll) { delay(100); continue; }
+#ifdef DAILYMUM_RUNTIME_FAST_POLL
+    const uint32_t paused = pauseNetworkUntil.load();
+    if (paused && static_cast<int32_t>(paused - millis()) > 0) { delay(100); continue; }
+    if (paused && pauseNetworkUntil.exchange(0) == paused) Serial.println("BENCH network restored");
+#endif
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(false);
     WiFi.begin(config.ssid, config.password);
@@ -158,6 +195,10 @@ void networkTask(void *) {
     nextPoll = mono() + (completed ? pollPeriod : backoff);
     backoff = completed ? 15000 : min(backoff * 2, static_cast<uint32_t>(300000));
   }
+  WiFi.mode(WIFI_OFF);
+  config = {};
+  networkStopped.store(true);
+  vTaskDelete(nullptr);
 }
 
 bool sendStored(Epd &panel, const Header &expected, int index) {
@@ -277,6 +318,50 @@ void tick() {
     memcpy(shownDigest, candidate.frames[next], 32);
   }
 }
+
+bool startNetwork() {
+  stopNetwork.store(false);
+  networkStopped.store(false);
+  provisioned = xTaskCreatePinnedToCore(networkTask, "drive", 12288, nullptr, 1, nullptr, 0) == pdPASS;
+  if (!provisioned) {
+    config = {};
+    networkStopped.store(true);
+  }
+  return provisioned;
+}
+
+bool handleSerial() {
+  char command[12]{};
+  if (!readLine(command, sizeof(command))) return false;
+#ifdef DAILYMUM_RUNTIME_FAST_POLL
+  if (strcmp(command, "REBOOT") == 0) {
+    restartRequested = true;
+    Serial.println("BENCH restart requested");
+    return true;
+  }
+  if (strcmp(command, "NETPAUSE") == 0 && provisioned) {
+    uint32_t idle = 0;
+    if (pauseNetworkUntil.compare_exchange_strong(idle, millis() + 45000)) {
+      Serial.println("BENCH network paused");
+      return true;
+    }
+    return false;
+  }
+#endif
+  if (strcmp(command, "CLEAR") == 0) {
+    if (!clearProfile()) return false;
+    stopNetwork.store(true);
+    Serial.println("PASS: saved Wi-Fi profile removed");
+    return true;
+  }
+  const bool save = strcmp(command, "SAVE") == 0;
+  if (provisioned || (!save && strcmp(command, "RUN") != 0)) return false;
+  Config pending{};
+  if (!readProfile(pending) || (save && !saveProfile(pending))) return false;
+  config = pending;
+  if (save) Serial.println("PASS: Wi-Fi profile saved");
+  return startNetwork();
+}
 } // namespace
 
 void setup() {
@@ -285,20 +370,26 @@ void setup() {
   sharedLock = xSemaphoreCreateMutex();
   if (!sharedLock || !refresh(safe, {})) { Serial.println("FAIL: could not initialize runtime"); return; }
   usableStorage = receiver::begin();
-  if (usableStorage) Serial.println("READY: provision runtime after safe boot");
-  else Serial.println("FAIL: could not mount runtime storage");
+  if (!usableStorage) { Serial.println("FAIL: could not mount runtime storage"); return; }
+  if (loadProfile(config)) {
+    if (startNetwork()) Serial.println("PASS: loaded saved Wi-Fi profile");
+    else Serial.println("FAIL: could not start saved Wi-Fi profile");
+  } else {
+    config = {};
+    Serial.println("READY: provision runtime after safe boot");
+  }
 }
 
 void loop() {
-  if (usableStorage && !provisioned && Serial.available()) {
-    if (!provision() || xTaskCreatePinnedToCore(networkTask, "drive", 12288, nullptr, 1, nullptr, 0) != pdPASS) {
-      config = {};
-      while (Serial.read() >= 0) {}
-      Serial.println("REJECT: runtime provisioning failed");
-    } else {
-      provisioned = true;
-    }
+  if (provisioned && networkStopped.load()) provisioned = false;
+  if (usableStorage && Serial.available() && !handleSerial()) {
+    while (Serial.read() >= 0) {}
+    Serial.println("REJECT: runtime provisioning failed");
   }
+#ifdef DAILYMUM_RUNTIME_FAST_POLL
+  // Keep the normal refresh spacing even when the bench requests a restart.
+  if (restartRequested && mono() >= nextRefresh) ESP.restart();
+#endif
   if (usableStorage) tick();
   delay(50);
 }
