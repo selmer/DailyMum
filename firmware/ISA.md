@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 30/33
+progress: 32/34
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -64,7 +64,8 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [x] HW-30: The combined runtime refreshes with a synthetic frame published by Kermit. Probe: match the NAS edition sequence and raster digest to the frame that reached panel sleep.
 - [x] HW-31: The runtime resumes polling after reset with an explicitly saved profile. Probe: USB trace of a restart without transmitting provisioning input.
 - [ ] HW-32: The ESP32 rejoins its configured access point after three isolated AP outages. Probe: Wi-Fi unavailable in the USB trace during each outage, then station association after each restore.
-- [ ] HW-33: The ESP32 resumes the display cycle after genuine power removal. Probe: verified power-on resets with automatic recovery and matching raster readback across three trials.
+- [x] HW-33: The ESP32 resumes the display cycle after genuine power removal. Probe: verified power-on resets with automatic recovery and matching raster readback across three trials.
+- [x] HW-34: The installed ESP32 recovers the approved live Calendar display from its saved configuration. Probe: after a restart, the verified live raster reaches panel sleep without USB provisioning.
 
 ## Anti-criteria
 
@@ -109,6 +110,7 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-31 | bash | Resume polling with stored configuration | automatic network recovery after reset | USB trace | literal |
 | HW-32 | bash | Rejoin a real restarted access point | three automatic associations | temporary AP station list and USB trace | literal |
 | HW-33 | manual | Recover after cold power restoration | three automatic display cycles | physical or instrumented power cut and USB trace | literal |
+| HW-34 | bash | Recover the installed live display after restart | expected live raster reaches panel sleep | live Drive readback and USB trace | literal |
 
 ## Decisions
 
@@ -122,12 +124,20 @@ A simple visible greeting confirms that the actual hardware can become the daily
 
 ## Status
 
+HW-34: With explicit approval, the live Wi-Fi profile and display file ID
+were saved in the installed ESP32's unencrypted NVS. On a controlled restart
+the board loaded that profile, synchronized the clock and accepted the live
+Drive bundle without provisioning input. Kermit sequence 1796250309 matched
+the expected raster and reached panel sleep at uptime 244416 ms.
+
 HW-32: Two of three physical access-point shutdown trials reassociated in
 16.2 s and 31.3 s. The third timed out after 320 s with no station seen.
 The isolated AP established Wi-Fi association, but the separate SNTP
 preflight timed out. This is partial link-layer evidence, not a pass.
-HW-33 remains open: the workstation could not operate the ESP32's USB port
-power, and no independent power cut was observed. See `evidence/combined-runtime.md`.
+HW-33: All three physical USB power cuts recovered without USB provisioning.
+The verified live rasters reached panel sleep at uptimes 244427, 244421 and
+271879 ms. The third trial rejected the expired edition across midnight and
+displayed the first fresh edition for the new day. See `evidence/combined-runtime.md`.
 
 HW-31: A controlled ESP32 restart was followed by safe-frame sleep, loading
 the saved profile, SNTP synchronization and an accepted Drive poll without any

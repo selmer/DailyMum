@@ -138,3 +138,26 @@ monitor's return window had expired before reenumeration, so there is no
 serial evidence for automatic boot recovery from this attempt. After the
 adapter returned, the running firmware confirmed that the temporary saved
 Wi-Fi profile was removed.
+
+## Live cold-power recovery
+
+The second manual attempt observed the same USB adapter return after 7.7 s
+unplugged and captured a new firmware boot. The safe frame reached sleep
+at uptime 32930 ms, the persistent profile loaded, and the ESP32 synchronized
+and verified Drive rasters without USB provisioning. Live Kermit edition
+1796250917 matched the expected raster. The normal frame started at
+uptime 212942 ms and reached panel sleep at 244427 ms. This is one complete
+cold restoration trial of the three required by HW-33.
+
+The second completed cold trial observed 11.8 s of USB disconnection, then
+automatic profile load, SNTP synchronization and accepted live Drive polls.
+Kermit edition 1796251524 matched the normal raster. The normal refresh
+started at uptime 212938 ms and reached sleep at 244421 ms.
+
+The third completed cold trial observed 8.8 s of USB disconnection just
+before Amsterdam midnight. After cold boot, the board loaded its profile
+and synchronized. It rejected the prior day's expired header and then
+activated Kermit's first post-midnight edition, 1796252435. Its raster
+matched the independent readback and reached panel sleep at uptime 271879 ms.
+This closes the three-trial cold power criterion. The separate Wi-Fi
+recovery criterion remains open.

@@ -82,6 +82,10 @@ Bench preview follow-up (2026-12-02), independent of Drive and the integrated bu
 
 - [X] T064 Run Kermit's approved calendar worker on the five-minute cadence. Verify same-link downloads of two scheduled editions against the authenticated Drive bytes and match the first edition to panel-driver sleep. See `ISA.md` ISC-22. Persistent ESP32 provisioning for the live link remains separate.
 
+- [X] T065 With explicit consent, persist the installed ESP32's live Wi-Fi profile and approved display link. After controlled restart, verify the expected live raster reaches panel sleep without USB provisioning. See `firmware/ISA.md` HW-34. Genuine power-loss verification remains under T027.
+
+- [X] T066 Verify three physical power-restoration trials using the installed live profile, including the first valid day edition across midnight. See `firmware/ISA.md` HW-33. The Wi-Fi-restoration portion of T027 remains open.
+
 **Purpose**: Prove the chosen path before implementing the complete source/render pipeline.
 All story implementation depends on this phase, including G0/G1/G2 evidence.
 
