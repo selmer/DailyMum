@@ -64,3 +64,25 @@ and ImageMagick 7 (`magick`). The generated PNG and the two panel planes remain
 under `/tmp/dailymum-hardware`. The driver performs one full-screen refresh per
 boot and sends the panel sleep command. Running preparation without `--agenda`
 selects the original Waveshare sample again.
+
+## Drive bench probe
+
+`drive_probe/` is a separate Arduino sketch. Compile it for `esp32:esp32:esp32`
+using the same toolchain. It leaves the panel idle and checks the direct anonymous
+Drive endpoint used in the workstation test. It rejects redirects, checks the
+binary response length, and hashes the body as it arrives to identify the two
+known synthetic fixtures. This probe does not implement the production bundle.
+
+At 115200 baud the sketch accepts six newline-delimited fields over USB:
+`PROBE`, primary SSID, primary password, backup SSID, backup password, and
+the synthetic Drive file ID. Send two empty backup fields to skip the backup,
+or an empty file ID to test Wi-Fi only. Provision from a local secret-aware
+process, without command-line credentials or terminal echo.
+
+The bench workstation stores the fixture ID in `output/drive-probe.file-id`
+with mode 0600. This file is ignored by Git.
+
+Wi-Fi settings are held in RAM for one run. If the primary cannot connect
+within 20 seconds, the ESP32 tries the optional backup once. The ESP32 polls the
+one configured URL up to five times at 60-second intervals and stops early if
+it observes both fixture hashes.

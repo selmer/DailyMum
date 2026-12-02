@@ -1428,7 +1428,7 @@ td code { font-size: 11px; padding: 1px 5px; }
       <span class="brand-divider">·</span>
       <div class="brand-context">ISA</div>
     </div>
-    <div class="brand-tag">6/7 criteria closed</div>
+    <div class="brand-tag">13/13 criteria closed</div>
   </header>
 
   <div class="doc-header">Ideal State Artifact</div>
@@ -1438,11 +1438,11 @@ td code { font-size: 11px; padding: 1px 5px; }
   <dl class="metadata">
     <div class="meta-line"><dt>slug</dt><dd class="mono">firmware</dd></div>
     <div class="meta-line"><dt>updated</dt><dd class="mono">—</dd></div>
-    <div class="meta-line"><dt>state</dt><dd><span class="badge phase ascending"><span class="label">Phase</span> 🧗 ASCENDING</span></dd></div>
+    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span></dd></div>
     <div class="meta-line meta-progress"><dt>progress</dt><dd><div class="progress-rail">
     <span class="text">PROGRESS</span>
-    <div class="rail"><div class="fill" style="width:86%"></div></div>
-    <span class="text"><span class="num">6</span> / 7 <span style="opacity:.6">·</span> 86%</span>
+    <div class="rail"><div class="fill" style="width:100%"></div></div>
+    <span class="text"><span class="num">13</span> / 13 <span style="opacity:.6">·</span> 100%</span>
   </div></dd></div>
   </dl>
 
@@ -1455,7 +1455,7 @@ td code { font-size: 11px; padding: 1px 5px; }
     <div class="hero-callout-text">Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?</div>
   </aside>
 
-  <nav class="phase-bar" aria-label="Run lifecycle"><div class="phase-slot passed"><div class="dot"></div><div class="label">📐 Marking</div></div><div class="phase-slot active"><div class="dot"></div><div class="label">🧗 Ascending</div></div><div class="phase-slot"><div class="dot"></div><div class="label">🪨 Cairn</div></div></nav>
+  <nav class="phase-bar" aria-label="Run lifecycle"><div class="phase-slot passed"><div class="dot"></div><div class="label">📐 Marking</div></div><div class="phase-slot passed"><div class="dot"></div><div class="label">🧗 Ascending</div></div><div class="phase-slot active"><div class="dot"></div><div class="label">🪨 Cairn</div></div></nav>
 
   <div class="toc">
     <div class="toc-label">Contents</div>
@@ -1492,7 +1492,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <div class="section-eyebrow"><span class="num">03</span>Criteria</div>
   <section class="section section-criteria" id="section-criteria">
     <h2>Criteria <a class="anchor-link" href="#section-criteria" aria-label="link to section">#</a></h2>
-<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">6</span><span class="lbl">passed</span></span><span class="isc-count pending"><span class="dot"></span><span class="n">1</span><span class="lbl">pending</span></span></div>
+<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">13</span><span class="lbl">passed</span></span></div>
 <ul class="isc-list">
 <li class="isc passed"><a id="HW-1"></a><span class="isc-glyph">●</span><span class="isc-id">HW-1</span><span class="isc-body">The connected chip is identified without overwriting flash. Probe: esptool chip-id.</span></li>
 <li class="isc passed"><a id="HW-2"></a><span class="isc-glyph">●</span><span class="isc-id">HW-2</span><span class="isc-body">The pinned test firmware compiles for the documented ESP32 board configuration. Probe: Arduino CLI compile.</span></li>
@@ -1500,7 +1500,13 @@ td code { font-size: 11px; padding: 1px 5px; }
 <li class="isc passed"><a id="HW-4"></a><span class="isc-glyph">●</span><span class="isc-id">HW-4</span><span class="isc-body">Actual panel pixels show the expected black/white/red image. Probe: direct physical observation or capture.</span></li>
 <li class="isc passed"><a id="HW-5"></a><span class="isc-glyph">●</span><span class="isc-id">HW-5</span><span class="isc-body">The synthetic USB frame preserves every pixel of the accepted 800 × 480 preview. Probe: decoded-plane equality against the source raster.</span></li>
 <li class="isc passed"><a id="HW-6"></a><span class="isc-glyph">●</span><span class="isc-id">HW-6</span><span class="isc-body">The uploaded preview reaches panel sleep after one full refresh. Probe: serial completion trace from the uploaded sketch.</span></li>
-<li class="isc pending"><a id="HW-7"></a><span class="isc-glyph">○</span><span class="isc-id">HW-7</span><span class="isc-body">The agenda is visible on the physical panel. Probe: direct observation or capture.</span></li>
+<li class="isc passed"><a id="HW-7"></a><span class="isc-glyph">●</span><span class="isc-id">HW-7</span><span class="isc-body">The agenda is visible on the physical panel. Probe: direct observation or capture.</span></li>
+<li class="isc passed"><a id="HW-8"></a><span class="isc-glyph">●</span><span class="isc-id">HW-8</span><span class="isc-body">The isolated Drive probe builds for the connected ESP32. Probe: Arduino CLI compile.</span></li>
+<li class="isc passed"><a id="HW-9"></a><span class="isc-glyph">●</span><span class="isc-id">HW-9</span><span class="isc-body">The attached board rejects malformed probe configuration. Probe: USB serial negative input.</span></li>
+<li class="isc passed"><a id="HW-10"></a><span class="isc-glyph">●</span><span class="isc-id">HW-10</span><span class="isc-body">The real ESP32 observes both known fixture hashes through the same anonymous HTTPS URL. Probe: timed same-ID A/B device run.</span></li>
+<li class="isc passed"><a id="HW-11"></a><span class="isc-glyph">●</span><span class="isc-id">HW-11</span><span class="isc-body">The real ESP32 connects to the authorized primary Wi-Fi network. Probe: USB trace in Wi-Fi-only mode.</span></li>
+<li class="isc passed"><a id="HW-12"></a><span class="isc-glyph">●</span><span class="isc-id">HW-12</span><span class="isc-body">The real ESP32 automatically connects to the configured backup when the primary is unreachable. Probe: USB trace with an unavailable primary.</span></li>
+<li class="isc passed"><a id="HW-13"></a><span class="isc-glyph">●</span><span class="isc-id">HW-13</span><span class="isc-body">The ESP32 downloads the current synthetic fixture anonymously over HTTPS. Probe: attached board reports the expected SHA-256 digest.</span></li>
 </ul>
   </section>
 
@@ -1509,7 +1515,7 @@ td code { font-size: 11px; padding: 1px 5px; }
     <h2>Anti-criteria <a class="anchor-link" href="#section-anti-criteria" aria-label="link to section">#</a></h2>
 
 <ul>
-<li>No Wi-Fi credentials, calendar data, network publication or production deployment.</li>
+<li>The USB image run uses no Wi-Fi credentials. The Drive probe accepts runtime Wi-Fi credentials in RAM only. No calendar data, publication or production deployment.</li>
 <li>No flash before connection/mode suitability is established.</li>
 <li>No serial-success claim presented as proof of visible panel pixels.</li>
 </ul>
@@ -1519,7 +1525,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-test-strategy" id="section-test-strategy">
     <h2>Test Strategy <a class="anchor-link" href="#section-test-strategy" aria-label="link to section">#</a></h2>
 
-<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>HW-1</td><td>bash</td><td>Real chip responds</td><td>ESP32 identity</td><td>esptool chip-id</td><td>literal</td></tr><tr><td>HW-2</td><td>bash</td><td>Demo compiles</td><td>exit 0</td><td>arduino-cli compile</td><td>literal</td></tr><tr><td>HW-3</td><td>bash</td><td>One refresh reaches sleep, no busy hang</td><td>serial trace</td><td>serial monitor</td><td>literal</td></tr><tr><td>HW-4</td><td>manual</td><td>Visible image matches test</td><td>principal's physical acceptance</td><td>direct observation or capture</td><td>literal</td></tr><tr><td>HW-5</td><td>bash</td><td>Decoded planes match source raster</td><td>zero mismatches</td><td>synthetic frame raster comparison</td><td>literal</td></tr><tr><td>HW-6</td><td>bash</td><td>Preview refresh reaches sleep</td><td>serial completion</td><td>USB upload and serial monitor</td><td>literal</td></tr><tr><td>HW-7</td><td>manual</td><td>Agenda appears on panel</td><td>visible agenda</td><td>direct observation or capture</td><td>literal</td></tr></tbody></table>
+<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>HW-1</td><td>bash</td><td>Real chip responds</td><td>ESP32 identity</td><td>esptool chip-id</td><td>literal</td></tr><tr><td>HW-2</td><td>bash</td><td>Demo compiles</td><td>exit 0</td><td>arduino-cli compile</td><td>literal</td></tr><tr><td>HW-3</td><td>bash</td><td>One refresh reaches sleep, no busy hang</td><td>serial trace</td><td>serial monitor</td><td>literal</td></tr><tr><td>HW-4</td><td>manual</td><td>Visible image matches test</td><td>principal's physical acceptance</td><td>direct observation or capture</td><td>literal</td></tr><tr><td>HW-5</td><td>bash</td><td>Decoded planes match source raster</td><td>zero mismatches</td><td>synthetic frame raster comparison</td><td>literal</td></tr><tr><td>HW-6</td><td>bash</td><td>Preview refresh reaches sleep</td><td>serial completion</td><td>USB upload and serial monitor</td><td>literal</td></tr><tr><td>HW-7</td><td>manual</td><td>Agenda appears on panel</td><td>visible agenda</td><td>direct observation or capture</td><td>literal</td></tr><tr><td>HW-8</td><td>bash</td><td>Compile isolated Drive probe</td><td>exit 0</td><td>Arduino CLI compile</td><td>literal</td></tr><tr><td>HW-9</td><td>bash</td><td>Reject malformed runtime configuration over USB</td><td>explicit rejection</td><td>USB serial probe</td><td>literal</td></tr><tr><td>HW-10</td><td>bash</td><td>ESP32 reads both known hashes at the same URL</td><td>A and B observed</td><td>timed USB serial trace</td><td>literal</td></tr><tr><td>HW-11</td><td>bash</td><td>ESP32 joins the primary Wi-Fi</td><td>primary reported</td><td>USB serial trace</td><td>literal</td></tr><tr><td>HW-12</td><td>bash</td><td>ESP32 joins the backup after primary failure</td><td>backup reported</td><td>USB serial trace</td><td>literal</td></tr><tr><td>HW-13</td><td>bash</td><td>ESP32 reads the current fixture</td><td>expected byte count and hash</td><td>timed USB serial trace</td><td>literal</td></tr></tbody></table>
   </section>
 
   <div class="section-eyebrow"><span class="num">06</span>Decisions</div>
@@ -1542,12 +1548,12 @@ td code { font-size: 11px; padding: 1px 5px; }
     <h2>Status <a class="anchor-link" href="#section-status" aria-label="link to section">#</a></h2>
 
 <p>The synthetic USB preview is a bench test using the accepted local fixture. It does not complete the integrated transport and bundle tasks. The principal confirmed CHK021 and authorized proceeding; reviewer checklist markers are left unchanged by the implement workflow.</p>
-<p>HW-1: esptool 5.7.0 identified ESP32-D0WD-V3 revision 3.1 at /dev/ttyACM0 on 2026-12-02. No flash write performed. HW-2: Arduino CLI 1.6.0 with ESP32 core 2.0.17 compiled successfully: 272609 bytes program (20%), 21480 bytes globals (6%). <code>IsaCheck.ts bar</code> returned clean. HW-3: USB upload completed with all four flash data hashes verified. Serial output reported <code>Refresh BUSY completed in 35840 ms</code> followed by <code>DONE: panel sleep command completed; no further refreshes</code>. Evidence: <code>evidence/first-flash.md</code>. HW-4: You confirmed physical test success with &quot;We have liftoff&quot; after the demo ran, 2026-12-02. This is principal-reported physical acceptance, not an assistant-viewed capture or a detailed color/readability evaluation. HW-5: The two decoded 48,000-byte planes matched all 384,000 pixels of the accepted preview. The ESP32 build used 365517 bytes of program space and 21480 bytes of global memory. All 16 NAS tests passed. HW-6: USB upload verified all four flash hashes. The synthetic agenda sketch reported a 35845 ms refresh followed by the completed panel sleep command. See <code>evidence/usb-agenda.md</code>. HW-7: Physical appearance of the agenda awaits a direct observation. The acceptance line below applies to the earlier Waveshare sample. acceptance: pass 2026-12-02 principal's direct observation, &quot;We have liftoff&quot;; serial evidence in evidence/first-flash.md.</p>
+<p>HW-1: esptool 5.7.0 identified ESP32-D0WD-V3 revision 3.1 at /dev/ttyACM0 on 2026-12-02. No flash write performed. HW-2: Arduino CLI 1.6.0 with ESP32 core 2.0.17 compiled successfully: 272609 bytes program (20%), 21480 bytes globals (6%). <code>IsaCheck.ts bar</code> returned clean. HW-3: USB upload completed with all four flash data hashes verified. Serial output reported <code>Refresh BUSY completed in 35840 ms</code> followed by <code>DONE: panel sleep command completed; no further refreshes</code>. Evidence: <code>evidence/first-flash.md</code>. HW-4: You confirmed physical test success with &quot;We have liftoff&quot; after the demo ran, 2026-12-02. This is principal-reported physical acceptance, not an assistant-viewed capture or a detailed color/readability evaluation. HW-5: The two decoded 48,000-byte planes matched all 384,000 pixels of the accepted preview. The ESP32 build used 365517 bytes of program space and 21480 bytes of global memory. All 16 NAS tests passed. HW-6: USB upload verified all four flash hashes. The synthetic agenda sketch reported a 35845 ms refresh followed by the completed panel sleep command. See <code>evidence/usb-agenda.md</code>. HW-7: You confirmed the physical agenda was visible on 2026-12-02. The acceptance line below applies to the earlier Waveshare sample. HW-8: Arduino CLI 1.6.0 with ESP32 core 2.0.17 built the bench probe at 950993 bytes of program space (72%). HW-9: USB flash verified each of the four image hashes. A bounded serial test wrote <code>BAD</code> and received <code>FAIL: invalid probe configuration</code> from the attached board. HW-10: With explicit authorization, the same running ESP32 probe observed A at 18:43:02 CET and B at 18:44:06 CET. Drive acknowledged the replacement at 18:43:06 CET with the original ID. B matched the recorded SHA-256 and took 4603 ms to download. A was then restored and independently read back byte-for-byte through the same anonymous link. Evidence: ../specs/001-daily-agenda-display/evidence/drive.md. Redirect handling and bundle validation are outside this bench probe. HW-11: The 2026-12-02 USB run received <code>PASS: primary Wi-Fi connected</code>. The authorized active NetworkManager profile was passed to the ESP32 without printing credentials. HW-12: A second USB run supplied a deliberately unavailable primary and the authorized network as backup. It returned <code>PASS: backup Wi-Fi connected</code>. The actual phone hotspot has not been provisioned or exercised. HW-13: The real ESP32 fetched all 288256 bytes of A in 5528 ms with the expected SHA-256. Evidence: ../specs/001-daily-agenda-display/evidence/drive.md. acceptance: pass 2026-12-02 principal's direct observation, &quot;We have liftoff&quot;; serial evidence in evidence/first-flash.md.</p>
   </section>
 
   <footer class="footer">
     <div class="left">~/LocalDocuments/dailymum/firmware/ISA.md</div>
-    <div class="right">Rendered · 2026-12-02 17:28:01 UTC</div>
+    <div class="right">Rendered · 2026-12-02 17:44:45 UTC</div>
   </footer>
 
 </div>

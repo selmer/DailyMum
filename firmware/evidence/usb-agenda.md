@@ -17,5 +17,5 @@ Refresh BUSY completed in 35845 ms
 DONE: panel sleep command completed; no further refreshes
 ```
 
-The serial trace establishes the one-shot refresh and sleep command. No direct
-physical observation of the agenda was available through this session.
+The serial trace establishes the one-shot refresh and sleep command. On
+2026-12-02 you confirmed that the agenda was visible on the physical panel.
