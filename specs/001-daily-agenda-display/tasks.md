@@ -56,6 +56,16 @@ Bench preview follow-up (2026-12-02), independent of Drive and the integrated bu
 
 - [X] T051 Run an offline USB bench probe with a synthetic v1 bundle and real ESP32 elapsed time. Record validator rejection cases, refresh spacing and expiry margins in `firmware/evidence/offline-expiry.md`. Physical observation, network file staging and production clock behavior remain separate.
 
+- [X] T052 Exercise v1 staging and active-state preservation on the ESP32 with fixture and existing Drive response probes. See `firmware/evidence/bundle-staging.md`.
+
+- [X] T053 Verify anonymous same-link Drive activation of a valid synthetic v1 bundle on the real ESP32 and restore the original Drive fixture. Resource-key, redirect and display-loop integration remain open under T010–T013.
+
+- [X] T054 Connect the persisted Drive bundle to the panel driver in a standalone bench sketch. Verify safe boot, invalid clock rejection, stored frame integrity, and panel sleep telemetry. See `firmware/evidence/storage-to-panel.md`. Production orchestration and direct visual observation remain separate.
+
+- [X] T055 Verify SNTP-based time acquisition for the stored-bundle panel probe, including fallback on unavailable Wi-Fi and the expected stored frame reaching panel sleep after successful time sync. See `firmware/evidence/network-clock.md`. Automatic polling and persistent provisioning remain open.
+
+- [X] T056 Verify autonomous repeat polling within one powered, RAM-provisioned ESP32 session, including Wi-Fi fallback, retry backoff and unchanged active flash after invalid responses. See `firmware/evidence/automatic-polling.md`. Unified panel expiry and persistent provisioning remain open under T023–T027.
+
 **Purpose**: Prove the chosen path before implementing the complete source/render pipeline.
 All story implementation depends on this phase, including G0/G1/G2 evidence.
 

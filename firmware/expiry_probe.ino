@@ -2,58 +2,23 @@
 #include <SPI.h>
 #include <esp_wifi.h>
 #include <mbedtls/sha256.h>
+#include "DailyMumBundle.h"
 #include "epd7in5b_V2.h"
 #include "expiry_fixture.h"
 
 namespace {
-constexpr size_t headerBytes = 256;
-constexpr size_t planeBytes = 48000;
-constexpr size_t frameBytes = 2 * planeBytes;
-constexpr size_t bundleBytes = headerBytes + 3 * frameBytes;
+using namespace dailymum;
 constexpr uint32_t refreshBudget = 60000;
 constexpr uint32_t minSpacing = 180000;
 uint8_t panelPlane[planeBytes];
+uint8_t validationChunk[chunkBytes];
 
-struct Deadlines {
-  uint64_t normal;
-  uint64_t programme;
-};
-
-uint64_t little(const uint8_t *bytes, size_t count) {
-  uint64_t value = 0;
-  for (size_t i = 0; i < count; ++i) value |= uint64_t(bytes[i]) << (8 * i);
-  return value;
-}
-
-bool matchesHash(const uint8_t *bytes, size_t size, const uint8_t *expected) {
-  uint8_t digest[32];
-  return mbedtls_sha256_ret(bytes, size, digest, 0) == 0 && memcmp(digest, expected, 32) == 0;
-}
-
-bool validate(const uint8_t *header, const uint8_t *body, size_t length, uint64_t now, Deadlines &deadlines) {
-  if (length != bundleBytes || memcmp(header, "DMUMEP01", 8) != 0 ||
-      little(header + 8, 2) != 1 || little(header + 10, 2) != headerBytes ||
-      little(header + 12, 2) != 800 || little(header + 14, 2) != 480 ||
-      header[16] != 3 || header[17] != 2 || little(header + 18, 2) != 0 ||
-      little(header + 20, 4) != 3 * frameBytes || little(header + 24, 8) == 0) return false;
-  for (size_t i = 176; i < 224; ++i) if (header[i] != 0) return false;
-  if (!matchesHash(header, 224, header + 224)) return false;
-
-  const auto source = little(header + 32, 8);
-  const auto issued = little(header + 40, 8);
-  const auto normal = little(header + 48, 8);
-  const auto programme = little(header + 56, 8);
-  const auto dayStart = little(header + 160, 8);
-  const auto dayEnd = little(header + 168, 8);
-  if (dayEnd <= dayStart || source > issued || issued > now || normal > programme ||
-      programme < source || programme - source > 7200 || programme > dayEnd) return false;
-  for (size_t i = 0; i < 3; ++i) {
-    const uint8_t *frame = body + i * frameBytes;
-    if (!matchesHash(frame, frameBytes, header + 64 + i * 32)) return false;
-    for (size_t j = 0; j < planeBytes; ++j) if (frame[j] & frame[j + planeBytes]) return false;
-  }
-  deadlines = {normal, programme};
-  return true;
+bool validate(const uint8_t *header, const uint8_t *body, size_t length, uint64_t now, Header &deadlines) {
+  return parseHeader(header, length, now, deadlines) && verifyFrames(deadlines, panelPlane, validationChunk, [&](uint8_t *out, size_t count) {
+    memcpy(out, body, count);
+    body += count;
+    return true;
+  });
 }
 
 bool wifiOff() {
@@ -96,7 +61,7 @@ void waitUntil(uint32_t clockStart, uint32_t target) {
 
 void runProbe() {
   const auto *body = fixture + headerBytes;
-  Deadlines deadlines{};
+  Header deadlines{};
   uint8_t corrupt[headerBytes];
   memcpy(corrupt, fixture, headerBytes);
   corrupt[64] ^= 1;

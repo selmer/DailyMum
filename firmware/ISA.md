@@ -1,6 +1,6 @@
 ---
-phase: complete
-progress: 16/16
+phase: climbing
+progress: 25/29
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -48,6 +48,19 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [x] HW-14: The ESP32 validates a real synthetic v1 bundle before refresh. Probe: USB trace of the three-case validation run.
 - [x] HW-15: Both offline fallback refreshes complete before their encoded deadlines. Probe: elapsed panel sleep trace.
 - [x] HW-16: The physical display shows the expected final safe frame. Probe: direct observation or capture.
+- [x] HW-17: The ESP32 preserves its active v1 bundle under rejected replacements. Probe: USB staging readback trace.
+- [x] HW-18: The ESP32 rejects the existing non-bundle test file at its Drive HTTPS endpoint. Probe: serial evidence with unchanged active sequence.
+- [x] HW-19: The ESP32 activates a valid synthetic v1 bundle received from the approved Drive file. Probe: active digest readback from the serial trace.
+- [x] HW-20: The booted ESP32 sends only the generic-safe frame before time is supplied. Probe: panel refresh trace before USB clock input.
+- [x] HW-21: The panel driver refreshes the frame read from the persisted Drive bundle after a restart. Probe: matched frame digest in the sleep trace.
+- [ ] HW-22: The stored bundle is visible on the real screen. Probe: direct observation or capture.
+- [x] HW-23: The screen stays on the boot fallback while network time is unavailable. Probe: negative Wi-Fi trace before any stored frame.
+- [x] HW-24: An ESP32 receipt of SNTP time enables the stored agenda without a USB timestamp. Probe: network-sync trace followed by the expected physical driver refresh.
+- [x] HW-25: One provisioning message drives repeated Drive polls from disconnected Wi-Fi. Probe: timestamped two-cycle serial trace.
+- [x] HW-26: Repeated polls of an invalid Drive response preserve the active flash bundle. Probe: repeated active digest readback.
+- [ ] HW-27: The combined firmware reaches panel sleep using the persisted Drive frame. Probe: integrated runtime trace with a matching raster digest.
+- [ ] HW-28: A held network task cannot delay the panel's scheduled expiry fallback. Probe: measured hardware refresh before the shortened synthetic deadline during the hold.
+- [ ] HW-29: A changed valid Drive payload refreshes the panel automatically. Probe: same-file positive update in the combined runtime.
 
 ## Anti-criteria
 
@@ -75,6 +88,19 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-14 | bash | Validator accepts the fixture only | reject truncated and corrupt inputs | USB trace | literal |
 | HW-15 | bash | Panel finishes both fallback transitions offline | completion before deadlines with 180 s minimum spacing | USB trace | literal |
 | HW-16 | manual | Generic-safe frame appears on the actual display | visible unavailable message | direct observation or capture | literal |
+| HW-17 | bash | Stage valid fixture then reject corruption | active hash retained | serial readback | literal |
+| HW-18 | bash | Read existing Drive fixture | rejected with active file preserved | serial trace | literal |
+| HW-19 | bash | Activate actual v1 payload from Drive | exact active frame digests | serial trace | literal |
+| HW-20 | bash | Cold-start panel path is generic-safe | safe trace before test clock | serial trace | literal |
+| HW-21 | bash | Driver refreshes stored frame after boot | expected sequence and frame digest followed by sleep | serial trace | literal |
+| HW-22 | manual | Observe the stored synthetic image | expected pixels on panel | direct observation or capture | literal |
+| HW-23 | bash | Failed Wi-Fi keeps boot fallback | no stored frame before time | USB trace | literal |
+| HW-24 | bash | Network time enables the active bundle | expected raster reaches sleep | USB trace | literal |
+| HW-25 | bash | Two automatic polls follow one provisioning | Wi-Fi reconnect per cycle | USB trace | literal |
+| HW-26 | bash | Repeated invalid responses leave the active file intact | identical stored sequence and digest | USB trace | literal |
+| HW-27 | bash | Poll and display within one build | matching persisted raster and completed refresh | USB trace | literal |
+| HW-28 | bash | Held network worker overlaps deadline | safe refresh finishes within deadline | USB trace | literal |
+| HW-29 | bash | Activate changed Drive payload through same URL | matching new raster reaches sleep | USB trace | literal |
 
 ## Decisions
 
@@ -87,6 +113,42 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - 2026-12-02: You confirmed the mode switch is A and the ribbon runs through the e-paper adapter. Waveshare supports a passive adapter/FFC extension in this connection. The requested USB test can proceed.
 
 ## Status
+
+Storage-to-panel bench scope: this independent sketch boots with the built-in
+safe frame. It opens the already populated LittleFS partition without formatting
+and validates the active file after a one-time UTC timestamp over USB. The
+stored Drive fixture is synthetic. Production clock trust, connection scheduling
+and warm-reset refresh spacing are still separate from this bench run.
+HW-20: A safe refresh reached sleep in 31385 ms before the sketch requested a
+clock. An invalid USB timestamp was rejected.
+HW-21: The persisted sequence 1796236804 matched the original Drive raster digest.
+The normal refresh completed in 31390 ms after 180096 ms of panel sleep spacing.
+HW-22: Direct observation of this particular frame was unavailable in the run.
+Evidence: `evidence/storage-to-panel.md`.
+HW-23: Network-clock sketch completed its generic-safe boot refresh. The deliberately
+unreachable Wi-Fi profile timed out after 20 seconds without any intervening stored
+frame refresh. It reported `safe frame retained`. Evidence: `evidence/network-clock.md`.
+HW-24: The network clock agreed with the host's serial capture at second resolution.
+The ESP32 switched Wi-Fi off, validated the persisted Drive sequence, matched the
+normal frame digest, and reached panel sleep in 31391 ms after 180094 ms spacing.
+No USB timestamp was transmitted and this run did not poll Drive.
+HW-25: `WATCH_TEST` connected through the backup twice from one USB provision,
+with a measured 15-second off interval. A separate unreachable-only `WATCH` test
+showed the second attempt was automatic and retry wait increased from 15 to 30 seconds.
+HW-26: Both HTTPS polls rejected the raw fixture and confirmed the expected
+active flash sequence and digest. Drive was read only. The receiver-only sketch
+does not run panel expiry or refresh. Evidence: `evidence/automatic-polling.md`.
+
+HW-17: The ESP32 atomically installed a second fixture and verified it from
+LittleFS. Corrupt, interrupted, older and expired inputs left stored sequence 2
+unchanged. A heartbeat advanced only the RAM sequence. The first run exposed a
+loop-task stack overflow, resolved by sharing static validation buffers.
+HW-18: The real ESP32 joined Wi-Fi, polled the prior synthetic Drive fixture,
+rejected its invalid v1 header, and confirmed the same active sequence and digest.
+HW-19: The ESP32 activated sequence 1796236804 after fetching the approved
+synthetic v1 payload via Drive HTTPS. The active flash readback's normal-frame
+digest matched the candidate. The original Drive bytes were restored and read
+back byte-for-byte through the same anonymous link. Evidence: `evidence/bundle-staging.md`.
 
 Offline expiry bench scope: a synthetic near-midnight fixture is compiled into the
 ESP32 image. A simulated starting time uses the real elapsed ESP32 clock thereafter.

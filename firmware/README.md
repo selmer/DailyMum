@@ -68,7 +68,7 @@ selects the original Waveshare sample again.
 ## Drive bench probe
 
 `drive_probe/` is a separate Arduino sketch. Compile it for `esp32:esp32:esp32`
-using the same toolchain. It leaves the panel idle and checks the direct anonymous
+using the same toolchain with `--libraries "$PWD/firmware/libraries"`. It leaves the panel idle and checks the direct anonymous
 Drive endpoint used in the workstation test. It rejects redirects, checks the
 binary response length, and hashes the body as it arrives to identify the two
 known synthetic fixtures. This probe does not implement the production bundle.
@@ -86,6 +86,29 @@ Wi-Fi settings are held in RAM for one run. If the primary cannot connect
 within 20 seconds, the ESP32 tries the optional backup once. The ESP32 polls the
 one configured URL up to five times at 60-second intervals and stops early if
 it observes both fixture hashes.
+
+For staging, send `BUNDLE` in place of `PROBE` with a synthetic Drive file ID.
+It performs one bounded poll, checks the v1 envelope and reads back the inactive
+LittleFS file before atomic replacement. Identical frames receive full body
+validation without a new flash write. The bench uses dedicated paths named
+`bench-active.v1` and `bench-stage.v1`. The sketch only initializes an unformatted
+partition if its raw bytes are all erased. It does not erase existing data.
+
+For the USB self-test, run `bun firmware/prepare-receiver.ts`, compile the
+generated `/tmp/dailymum-hardware/drive_probe` sketch with the same library flag,
+and send `!` at 115200 baud. This explicitly exercises the bench storage paths
+using embedded synthetic data. The ordinary receiver build omits that fixture.
+Neither receiver command drives the panel. The one-poll receiver still requires
+integration with the offline display selector and production scheduling.
+
+`WATCH` uses the same six USB fields as `BUNDLE`, retaining the Wi-Fi credentials
+in RAM for the powered session. It reconnects for each poll and switches the
+radio off afterward. The normal interval is 300 seconds after a completed poll.
+Connection and transfer failures retry with bounded exponential delay, starting
+at 15 seconds and capped at 300 seconds. A single `Q` stops the watch after the
+current bounded attempt and clears the configuration. The compile flag
+`-DDAILYMUM_FAST_BENCH` additionally enables `WATCH_TEST` at 15-second intervals.
+This remains a receiver-only bench sketch. Panel scheduling is separate.
 
 ## Offline expiry bench probe
 
@@ -106,3 +129,51 @@ nine minutes after the start. The probe targets completion before each deadline,
 leaving at least 180 seconds between the previous sleep completion and the next
 refresh start. The panel remains asleep with the generic unavailable image at
 the end. Observe the `START` and `SLEEP` records to measure both transitions.
+
+## Display the persisted Drive bundle
+
+`bun firmware/prepare-panel.ts` prepares a standalone sketch at
+`/tmp/dailymum-hardware/panel_probe`. Compile it with `--libraries
+"$PWD/firmware/libraries"` for `esp32:esp32:esp32` and upload without erasing
+the existing LittleFS partition. Use a board whose panel has rested at least
+180 seconds. This bench sketch draws the built-in unavailable image at boot.
+
+When it reports `READY`, supply current UTC Unix seconds followed by a newline
+over raw USB serial at 115200 baud. The bench trusts that input once per boot.
+It validates the persisted bundle using that time, observes the panel's minimum
+spacing, and rechecks the selected frame before drawing it. The serial log
+reports the sequence, frame hash and completed sleep. The device uses its own
+elapsed clock for subsequent expiry. This sketch uses no Wi-Fi or Drive traffic,
+and the USB timestamp is a bench input rather than a production clock source.
+
+For the network-clock variant, run `bun firmware/prepare-panel.ts --network-clock`
+and compile the generated `/tmp/dailymum-hardware/panel_network` sketch with the
+same library flag. After `READY`, provision the `NET` command, the Wi-Fi SSID,
+and the Wi-Fi password as three newline-delimited fields over raw serial, using
+a local secret-aware process without terminal echo. Credentials stay in RAM.
+The sketch waits for a successful SNTP synchronization event, stops the radio,
+then uses the acquired time and an elapsed clock for rendering and expiry. A
+failed connection leaves the safe screen in place and permits a retry. This is
+still a bench provisioning flow and does not poll Drive.
+
+## Combined network and panel runtime probe
+
+`bun firmware/prepare-panel.ts --runtime` generates the standalone sketch at
+`/tmp/dailymum-hardware/runtime_probe`. Compile for `esp32:esp32:esp32` with
+`--libraries "$PWD/firmware/libraries"`. The nominal poll interval is 300 seconds.
+After the safe boot refresh, send `RUN`, SSID, Wi-Fi password and synthetic Drive
+file ID as four newline-delimited inputs over raw USB serial at 115200 baud.
+Use the local secret-aware provisioning process. Credentials remain in RAM.
+
+The network task reconnects, synchronizes its clock and validates candidate bytes
+before publishing a new active file. Only flash activation and frame reads share
+a lock. The panel streams the validated color planes with a small buffer and
+never waits for the network to publish. Expiry is derived from the displayed
+frame, so replacement metadata cannot extend different pixels already on screen.
+Matching pixels can adopt a newer validated expiry without a physical refresh.
+
+The `-DDAILYMUM_RUNTIME_BENCH` build flag enables 30-second polling and a
+synthetic-only deadline cap. It injects a 90-second pause into the network task
+across that deadline. The normal build does not use this cap or pause.
+The probe does not exercise unattended provisioning after reboot, redirects,
+resource-key links, or simultaneous positive Drive replacement and panel update.

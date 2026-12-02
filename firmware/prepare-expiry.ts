@@ -17,6 +17,7 @@ for (const name of ["epd7in5b_V2.cpp", "epd7in5b_V2.h", "epdif.cpp", "epdif.h"])
   await copyFile(join(root, "epd7in5b_V2", name), join(sketch, name));
 }
 await copyFile(join(import.meta.dir, "expiry_probe.ino"), join(sketch, "expiry_probe.ino"));
+await copyFile(join(import.meta.dir, "libraries/DailyMumBundle/src/DailyMumBundle.h"), join(sketch, "DailyMumBundle.h"));
 await Bun.write(fixture, JSON.stringify({
   timeZone: "Europe/Amsterdam",
   items: [
