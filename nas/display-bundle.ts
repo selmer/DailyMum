@@ -1,0 +1,153 @@
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, mkdtemp, open, rename, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+
+const width = 800;
+const height = 480;
+const rowBytes = width / 8;
+const planeBytes = rowBytes * height;
+const frameBytes = 2 * planeBytes;
+const headerBytes = 256;
+const repo = resolve(import.meta.dir, "..");
+const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", dateStyle: "short" });
+
+function run(argv: string[], env = process.env) {
+  const result = Bun.spawnSync(argv, { cwd: repo, env });
+  if (result.exitCode !== 0) throw new Error(`${argv[0]} failed: ${result.stderr.toString().trim()}`);
+  return result.stdout;
+}
+
+export function displayDayBounds(seconds: number) {
+  const today = dateFormat.format(seconds * 1000);
+  const sameDate = (time: number) => dateFormat.format(time * 1000) === today;
+  // Amsterdam display days are 23–25 hours across DST. Find both midnights
+  // in epoch seconds without assuming the offset at midday applies at midnight.
+  function boundary(low: number, high: number, upperIsToday: boolean) {
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2);
+      if (sameDate(mid) === upperIsToday) high = mid;
+      else low = mid;
+    }
+    return high;
+  }
+  return [boundary(seconds - 26 * 3600, seconds, true), boundary(seconds, seconds + 26 * 3600, false)] as const;
+}
+
+export function encodePlanes(rgba: Uint8Array) {
+  if (rgba.length !== width * height * 4) throw new Error("Expected 800 × 480 opaque RGBA pixels");
+  const frame = Buffer.alloc(frameBytes);
+  for (let pixel = 0; pixel < width * height; pixel++) {
+    const offset = pixel * 4;
+    const r = rgba[offset];
+    const g = rgba[offset + 1];
+    const b = rgba[offset + 2];
+    if (rgba[offset + 3] !== 255) throw new Error("Unexpected transparent pixel");
+    if (r === 255 && g === 255 && b === 255) continue;
+    const offsetInFrame = r === 0 && g === 0 && b === 0 ? 0 : r === 176 && g === 32 && b === 32 ? planeBytes : -1;
+    if (offsetInFrame < 0) throw new Error("Pixel outside the DailyMum palette");
+    frame[offsetInFrame + (pixel >> 3)] |= 0x80 >> (pixel & 7);
+  }
+  return frame;
+}
+
+function programmeOnly(normal: Buffer) {
+  const separators = [322, 393].filter(y => {
+    for (let x = 28; x <= 772; x++) {
+      const pixel = y * width + x;
+      if (!(normal[pixel >> 3] & (0x80 >> (pixel & 7)))) return false;
+    }
+    return true;
+  });
+  if (separators.length !== 1) throw new Error("Unrecognised agenda layout: expected one message divider");
+  // The renderer draws a two-pixel line. Clearing rows below it preserves the
+  // agenda geometry, including the compact layout used for a two-line message.
+  const programme = Buffer.from(normal);
+  const firstClearByte = (separators[0] + 2) * rowBytes;
+  programme.fill(0, firstClearByte, planeBytes);
+  programme.fill(0, planeBytes + firstClearByte, frameBytes);
+  return programme;
+}
+
+export async function buildFixtureBundle(input: string, now: string, sequence: bigint, output: string) {
+  const milliseconds = Date.parse(now);
+  if (!Number.isFinite(milliseconds) || milliseconds < 0 || !/(Z|[+-]\d{2}:\d{2})$/i.test(now)) {
+    throw new Error("Supply an ISO date/time with an explicit UTC offset");
+  }
+  if (sequence <= 0n || sequence > 0xffffffffffffffffn) throw new Error("Sequence must be a positive uint64");
+  const source = await Bun.file(input).json();
+  if ((source.timeZone ?? "Europe/Amsterdam") !== "Europe/Amsterdam") throw new Error("Use an Amsterdam display-day fixture");
+
+  const temporary = await mkdtemp(join(tmpdir(), "dailymum-bundle-"));
+  try {
+    const png = join(temporary, "normal.png");
+    const sourcePath = join(temporary, "fixture.json");
+    await Bun.write(sourcePath, JSON.stringify(source));
+    const report = JSON.parse(run(["python3", "-m", "dailymum", "--input", sourcePath, "--now", now, "--output", png], {
+      ...process.env, PYTHONPATH: join(repo, "nas/src"),
+    }).toString());
+    const size = run(["magick", "identify", "-format", "%wx%h", png]).toString();
+    if (size !== `${width}x${height}`) throw new Error("The renderer returned an unexpected canvas");
+    const normal = encodePlanes(run(["magick", png, "-depth", "8", "rgba:-"]));
+    const font = process.env.DAILYMUM_FONT || run(["fc-match", "-f", "%{file}", "Noto Sans"]).toString().trim();
+    const safe = encodePlanes(run(["magick", "-size", `${width}x${height}`, "xc:white", "-font", font,
+      "-fill", "black", "-gravity", "center", "-pointsize", "42", "-annotate", "+0-30", "Gegevens niet actueel",
+      "-pointsize", "36", "-annotate", "+0+30", "Vraag het even aan familie", "-colorspace", "gray", "-threshold", "50%",
+      "-alpha", "opaque", "-depth", "8", "rgba:-"]));
+    const frames = [normal, programmeOnly(normal), safe];
+
+    const seconds = Math.floor(milliseconds / 1000);
+    const [dayStart, dayEnd] = displayDayBounds(seconds);
+    const programmeEnd = Math.min(seconds + 7200, dayEnd);
+    const normalEnd = Math.min(Math.floor(Date.parse(report.valid_until) / 1000), programmeEnd);
+    if (!Number.isFinite(normalEnd) || normalEnd < seconds) throw new Error("The renderer returned an invalid deadline");
+    const header = Buffer.alloc(headerBytes);
+    header.write("DMUMEP01");
+    header.writeUInt16LE(1, 8);
+    header.writeUInt16LE(headerBytes, 10);
+    header.writeUInt16LE(width, 12);
+    header.writeUInt16LE(height, 14);
+    header[16] = frames.length;
+    header[17] = 2;
+    header.writeUInt32LE(frames.length * frameBytes, 20);
+    header.writeBigUInt64LE(sequence, 24);
+    for (const [offset, value] of [[32, seconds], [40, seconds], [48, normalEnd], [56, programmeEnd], [160, dayStart], [168, dayEnd]]) {
+      header.writeBigUInt64LE(BigInt(value), offset);
+    }
+    for (const [index, frame] of frames.entries()) createHash("sha256").update(frame).digest().copy(header, 64 + 32 * index);
+    createHash("sha256").update(header.subarray(0, 224)).digest().copy(header, 224);
+
+    const destination = resolve(output);
+    await mkdir(dirname(destination), { recursive: true });
+    const staging = join(dirname(destination), `.dailymum-${randomUUID()}.tmp`);
+    try {
+      const file = await open(staging, "wx", 0o600);
+      try {
+        await file.writeFile(Buffer.concat([header, ...frames]));
+      } finally {
+        await file.close();
+      }
+      await rename(staging, destination);
+    } finally {
+      await rm(staging, { force: true });
+    }
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.main) {
+  const [input, now, counter, output, ...extra] = Bun.argv.slice(2);
+  if (!input || !now || !counter || !/^\d+$/.test(counter) || !output || extra.length) {
+    console.error("Usage: bun nas/display-bundle.ts FIXTURE_JSON ISO_TIME SEQUENCE OUTPUT");
+    process.exitCode = 2;
+  } else {
+    try {
+      await buildFixtureBundle(input, now, BigInt(counter), output);
+      console.log("Wrote a 288256-byte v1 fixture bundle.");
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : "Could not build the fixture bundle");
+      process.exitCode = 1;
+    }
+  }
+}

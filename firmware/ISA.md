@@ -1,6 +1,6 @@
 ---
 phase: complete
-progress: 13/13
+progress: 16/16
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -45,6 +45,9 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [x] HW-11: The real ESP32 connects to the authorized primary Wi-Fi network. Probe: USB trace in Wi-Fi-only mode.
 - [x] HW-12: The real ESP32 automatically connects to the configured backup when the primary is unreachable. Probe: USB trace with an unavailable primary.
 - [x] HW-13: The ESP32 downloads the current synthetic fixture anonymously over HTTPS. Probe: attached board reports the expected SHA-256 digest.
+- [x] HW-14: The ESP32 validates a real synthetic v1 bundle before refresh. Probe: USB trace of the three-case validation run.
+- [x] HW-15: Both offline fallback refreshes complete before their encoded deadlines. Probe: elapsed panel sleep trace.
+- [x] HW-16: The physical display shows the expected final safe frame. Probe: direct observation or capture.
 
 ## Anti-criteria
 
@@ -69,6 +72,9 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-11 | bash | ESP32 joins the primary Wi-Fi | primary reported | USB serial trace | literal |
 | HW-12 | bash | ESP32 joins the backup after primary failure | backup reported | USB serial trace | literal |
 | HW-13 | bash | ESP32 reads the current fixture | expected byte count and hash | timed USB serial trace | literal |
+| HW-14 | bash | Validator accepts the fixture only | reject truncated and corrupt inputs | USB trace | literal |
+| HW-15 | bash | Panel finishes both fallback transitions offline | completion before deadlines with 180 s minimum spacing | USB trace | literal |
+| HW-16 | manual | Generic-safe frame appears on the actual display | visible unavailable message | direct observation or capture | literal |
 
 ## Decisions
 
@@ -81,6 +87,24 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - 2026-12-02: You confirmed the mode switch is A and the ribbon runs through the e-paper adapter. Waveshare supports a passive adapter/FFC extension in this connection. The requested USB test can proceed.
 
 ## Status
+
+Offline expiry bench scope: a synthetic near-midnight fixture is compiled into the
+ESP32 image. A simulated starting time uses the real elapsed ESP32 clock thereafter.
+No live Calendar, Drive, production clock, or network behaviour is assumed by this probe.
+The upstream driver opens an SPI transaction inside each initialization. The first
+dry run finished the normal frame. Source inspection showed that reinitialization
+would reacquire the existing Arduino SPI lock, so the bench path ends each
+transaction after panel sleep. The measured restart observes panel spacing.
+HW-14: The corrected ESP32 run accepted the real v1 fixture, rejected the truncated
+input, and rejected the wrong frame digest despite a valid header digest. Evidence:
+`evidence/offline-expiry.md`.
+HW-15: USB telemetry from the real panel completed programme without the message
+at +271438 ms and safe at +511432 ms, respectively 28562 ms and 28568 ms before
+the encoded deadlines. Every refresh completed within 31394 ms. The two gaps
+after panel sleep were 208650 ms and 208600 ms. Wi-Fi remained off.
+HW-16: You confirmed seeing all three frames on the physical panel, including
+the final safe frame. Evidence: `evidence/offline-expiry.md`.
+acceptance: pass 2026-12-02 principal's direct observation of all three offline fixture frames; timing evidence in evidence/offline-expiry.md.
 
 The synthetic USB preview is a bench test using the accepted local fixture. It does not complete the integrated transport and bundle tasks. The principal confirmed CHK021 and authorized proceeding; reviewer checklist markers are left unchanged by the implement workflow.
 

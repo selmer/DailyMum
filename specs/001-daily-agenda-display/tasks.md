@@ -52,6 +52,10 @@ Bench preview follow-up (2026-12-02), independent of Drive and the integrated bu
 
 - [X] T049 Transfer the accepted synthetic NAS preview through USB using `firmware/prepare.ts` and verify the full raster and serial refresh/sleep. Physical appearance is tracked separately in `firmware/ISA.md` (HW-7). See `firmware/evidence/usb-agenda.md`.
 
+- [X] T050 Build and verify a local synthetic v1 producer in `nas/display-bundle.ts` with the normal, programme-only and generic-safe frames. This covers the fixture-encoding portion of T007/T008. The inspector, managed sequence, and firmware cases remain open.
+
+- [X] T051 Run an offline USB bench probe with a synthetic v1 bundle and real ESP32 elapsed time. Record validator rejection cases, refresh spacing and expiry margins in `firmware/evidence/offline-expiry.md`. Physical observation, network file staging and production clock behavior remain separate.
+
 **Purpose**: Prove the chosen path before implementing the complete source/render pipeline.
 All story implementation depends on this phase, including G0/G1/G2 evidence.
 

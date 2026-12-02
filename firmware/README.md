@@ -86,3 +86,23 @@ Wi-Fi settings are held in RAM for one run. If the primary cannot connect
 within 20 seconds, the ESP32 tries the optional backup once. The ESP32 polls the
 one configured URL up to five times at 60-second intervals and stops early if
 it observes both fixture hashes.
+
+## Offline expiry bench probe
+
+`bun firmware/prepare-expiry.ts` creates the NAS fixture bundle and prepares the
+standalone Arduino sketch at `/tmp/dailymum-hardware/expiry_probe`. Compile it
+for `esp32:esp32:esp32` and upload to the already identified Waveshare board.
+Send the single character `R` over raw USB serial at 115200 baud to start. A
+fresh boot waits for this command instead of re-running the screen update.
+
+The probe checks the bundle's size, header, deadlines, plane overlap and SHA-256
+digests on the device. It also checks that a truncated bundle and a deliberately
+wrong frame digest are rejected before the first refresh. The bundle resides in
+program flash for this test. The test clock starts at the fixture's 23:51 local
+time and then follows real elapsed milliseconds, with the Wi-Fi radio off.
+
+The fixture message expires after five minutes and the programme at midnight,
+nine minutes after the start. The probe targets completion before each deadline,
+leaving at least 180 seconds between the previous sleep completion and the next
+refresh start. The panel remains asleep with the generic unavailable image at
+the end. Observe the `START` and `SLEEP` records to measure both transitions.

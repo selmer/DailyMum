@@ -71,3 +71,20 @@ Set the link and token path privately. The reader requests only the display day 
 event fields the renderer uses, skips explicitly private events, and fails closed on a
 failed or incomplete read. This command writes a local PNG only. It does not publish to
 Drive or schedule updates. The production NAS consent and unattended refresh are later steps.
+
+## Build a synthetic v1 display bundle
+
+From the repository root, with the preview dependencies, Bun, ImageMagick 7,
+and fontconfig installed:
+
+```sh
+bun nas/display-bundle.ts tests/fixtures/example-calendar.json \
+  2026-12-01T10:00:00+01:00 1 output/example.bundle
+bun test nas/tests/display-bundle.test.ts
+```
+
+The fixture producer writes one 288,256-byte file with the normal agenda, the
+same programme without the message, and the generic unavailable screen. The
+example uses an explicit bench sequence and a fixed fixture time. The file is
+written atomically with mode 0600. No Drive, real Calendar source, or ESP32 is
+accessed by this command.

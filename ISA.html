@@ -1428,7 +1428,7 @@ td code { font-size: 11px; padding: 1px 5px; }
       <span class="brand-divider">·</span>
       <div class="brand-context">ISA</div>
     </div>
-    <div class="brand-tag">9/10 criteria closed</div>
+    <div class="brand-tag">13/13 criteria closed</div>
   </header>
 
   <div class="doc-header">Ideal State Artifact</div>
@@ -1438,11 +1438,11 @@ td code { font-size: 11px; padding: 1px 5px; }
   <dl class="metadata">
     <div class="meta-line"><dt>slug</dt><dd class="mono">dailymum</dd></div>
     <div class="meta-line"><dt>updated</dt><dd class="mono">—</dd></div>
-    <div class="meta-line"><dt>state</dt><dd><span class="badge phase ascending"><span class="label">Phase</span> 🧗 ASCENDING</span> <span class="badge phase"><span class="label">Iteration</span> ×3</span></dd></div>
+    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span> <span class="badge phase"><span class="label">Iteration</span> ×3</span></dd></div>
     <div class="meta-line meta-progress"><dt>progress</dt><dd><div class="progress-rail">
     <span class="text">PROGRESS</span>
-    <div class="rail"><div class="fill" style="width:90%"></div></div>
-    <span class="text"><span class="num">9</span> / 10 <span style="opacity:.6">·</span> 90%</span>
+    <div class="rail"><div class="fill" style="width:100%"></div></div>
+    <span class="text"><span class="num">13</span> / 13 <span style="opacity:.6">·</span> 100%</span>
   </div></dd></div>
   </dl>
 
@@ -1455,7 +1455,7 @@ td code { font-size: 11px; padding: 1px 5px; }
     <div class="hero-callout-text">Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?</div>
   </aside>
 
-  <nav class="phase-bar" aria-label="Run lifecycle"><div class="phase-slot passed"><div class="dot"></div><div class="label">📐 Marking</div></div><div class="phase-slot active"><div class="dot"></div><div class="label">🧗 Ascending</div></div><div class="phase-slot"><div class="dot"></div><div class="label">🪨 Cairn</div></div></nav>
+  <nav class="phase-bar" aria-label="Run lifecycle"><div class="phase-slot passed"><div class="dot"></div><div class="label">📐 Marking</div></div><div class="phase-slot passed"><div class="dot"></div><div class="label">🧗 Ascending</div></div><div class="phase-slot active"><div class="dot"></div><div class="label">🪨 Cairn</div></div></nav>
 
   <div class="toc">
     <div class="toc-label">Contents</div>
@@ -1493,7 +1493,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <div class="section-eyebrow"><span class="num">03</span>Criteria</div>
   <section class="section section-criteria" id="section-criteria">
     <h2>Criteria <a class="anchor-link" href="#section-criteria" aria-label="link to section">#</a></h2>
-<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">9</span><span class="lbl">passed</span></span><span class="isc-count pending"><span class="dot"></span><span class="n">1</span><span class="lbl">pending</span></span></div>
+<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">13</span><span class="lbl">passed</span></span></div>
 <ul class="isc-list">
 <li class="isc passed"><a id="ISC-1"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-1</span><span class="isc-body">A documented local CLI reads synthetic Calendar-shaped JSON and writes a</span></li>
 </ul>
@@ -1527,11 +1527,14 @@ td code { font-size: 11px; padding: 1px 5px; }
 </ul>
 <p>read-only access. It requests the display day with recurrence expansion, consumes all pages, and distinguishes a failed read from an empty agenda. Falsifier: adapter tests for scope, day bounds, pagination, field filtering and failure.</p>
 <ul class="isc-list">
-<li class="isc pending"><a id="ISC-9"></a><span class="isc-glyph">○</span><span class="isc-id">ISC-9</span><span class="isc-body">The supplied shared calendar produces a local preview using a read-only</span></li>
+<li class="isc passed"><a id="ISC-9"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-9</span><span class="isc-body">The supplied shared calendar produces a local preview using a read-only</span></li>
 </ul>
 <p>NAS authorization. Falsifier: run the real CLI against the configured calendar and verify the local output without publishing the calendar or image.</p>
 <ul class="isc-list">
 <li class="isc passed"><a id="ISC-10"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-10</span><span class="isc-body">Desktop consent produces an owner-only token consumable by the NAS reader. Falsifier: synthetic OAuth round trip with token-format readback.</span></li>
+<li class="isc passed"><a id="ISC-11"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-11</span><span class="isc-body">The synthetic producer emits the fixed v1 bundle layout. Falsifier: independent header, hash, and golden bit-order assertions.</span></li>
+<li class="isc passed"><a id="ISC-12"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-12</span><span class="isc-body">Each synthetic fallback frame contains only its permitted visual content. Falsifier: decoded frame comparison with the expected agenda variants.</span></li>
+<li class="isc passed"><a id="ISC-13"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-13</span><span class="isc-body">Encoded expiry matches the source freshness, display day, and message limits. Falsifier: decoded deadline assertions across a DST transition.</span></li>
 </ul>
   </section>
 
@@ -1550,7 +1553,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-test-strategy" id="section-test-strategy">
     <h2>Test Strategy <a class="anchor-link" href="#section-test-strategy" aria-label="link to section">#</a></h2>
 
-<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>ISC-1</td><td>bash</td><td>CLI creates an 800 x 480 PNG</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-2</td><td>bash</td><td>Fixture normalization is correct</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-3</td><td>bash</td><td>Full words fit or an honest notice is used</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-4</td><td>manual</td><td>Reference-based image acceptance</td><td>independent pass</td><td>View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png</td><td>literal</td></tr><tr><td>ISC-5</td><td>bash</td><td>One-line header fits all weekdays</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-6</td><td>bash</td><td>Palette and restricted red regions match the design</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-7</td><td>bash</td><td>Validity changes without altering visible pixels</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-8</td><td>bash</td><td>Fixture adapter reads one calendar with bounded day and pages</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-9</td><td>manual</td><td>Real shared calendar renders locally under read-only access</td><td>live probe passes</td><td>Run documented authorized calendar preview CLI</td><td>literal</td></tr><tr><td>ISC-10</td><td>bash</td><td>Desktop helper handles verified loopback callback</td><td>reader-compatible token at mode 0600</td><td>bun test nas/tests/calendar-setup.test.ts</td><td>literal</td></tr></tbody></table>
+<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>ISC-1</td><td>bash</td><td>CLI creates an 800 x 480 PNG</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-2</td><td>bash</td><td>Fixture normalization is correct</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-3</td><td>bash</td><td>Full words fit or an honest notice is used</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-4</td><td>manual</td><td>Reference-based image acceptance</td><td>independent pass</td><td>View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png</td><td>literal</td></tr><tr><td>ISC-5</td><td>bash</td><td>One-line header fits all weekdays</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-6</td><td>bash</td><td>Palette and restricted red regions match the design</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-7</td><td>bash</td><td>Validity changes without altering visible pixels</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-8</td><td>bash</td><td>Fixture adapter reads one calendar with bounded day and pages</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-9</td><td>manual</td><td>Real shared calendar renders locally under read-only access</td><td>live probe passes</td><td>Run documented authorized calendar preview CLI</td><td>literal</td></tr><tr><td>ISC-10</td><td>bash</td><td>Desktop helper handles verified loopback callback</td><td>reader-compatible token at mode 0600</td><td>bun test nas/tests/calendar-setup.test.ts</td><td>literal</td></tr><tr><td>ISC-11</td><td>bash</td><td>Bundle matches v1 layout</td><td>exact bytes and digests</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-12</td><td>bash</td><td>Programme-only and generic-safe omit expired content</td><td>expected decoded pixels</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr><tr><td>ISC-13</td><td>bash</td><td>Deadlines match source limits</td><td>seconds match fixture and DST cases</td><td>bun test nas/tests/display-bundle.test.ts</td><td>literal</td></tr></tbody></table>
   </section>
 
   <div class="section-eyebrow"><span class="num">06</span>Decisions</div>
@@ -1595,8 +1598,9 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-status" id="section-status">
     <h2>Status <a class="anchor-link" href="#section-status" aria-label="link to section">#</a></h2>
 
+<p>ISC-11–13: The fixture CLI emitted a 288256-byte v1 bundle with mode 0600. Three bundle tests passed 57 assertions, covering bit order, all digests, independent deadlines, both Amsterdam DST changes, and unchanged programme geometry in both message layouts. All 16 NAS preview and Calendar tests passed. This is the fixture producer slice only. Managed sequence allocation, firmware consumption, unattended NAS operation and publication remain outside this milestone.</p>
 <p>2026-12-02 calendar milestone: <code>nas/calendar-setup.ts</code> prepares a Calendar events read-only grant for ISC-9. The synthetic local callback test passed 18 assertions for scope, PKCE, state, overwrite protection, and mode 0600. The installed Google auth reader expects the refresh token and Desktop client fields that the helper writes. The 16 NAS tests passed and the synthetic CLI rendered an 800 × 480 PNG in the temporary environment with Calendar dependencies installed. The ISA bar reported six pre-existing findings, none on ISC-10.</p>
-<p>ISC-8: Sixteen unittest cases pass in total. The Calendar tests exercise the DST day boundary, paginated responses through the renderer, restricted fields, private entries and failure on a later page. CLI help exposes the fixture and Calendar modes. ISC-9: Desktop consent completed and Google accepted a refresh of the locally saved mode-0600 read-only token (HTTP 200). The intended shared secondary calendar ID is not configured. No calendar data was read or published, and unattended NAS operation is still unverified.</p>
+<p>ISC-8: Sixteen unittest cases pass in total. The Calendar tests exercise the DST day boundary, paginated responses through the renderer, restricted fields, private entries and failure on a later page. CLI help exposes the fixture and Calendar modes. ISC-9: The real Calendar CLI read the designated shared secondary calendar using the Calendar events read-only grant on 2026-12-02 and rendered today's preview locally. The report identified one displayed appointment, zero overflow, and an 800 × 480 PNG. The preview was written with mode 0600 in a private local directory. Calendar identifiers, event details, and the preview were not published. Unattended NAS operation remains unverified.</p>
 <p>ISC-7: Thirteen tests pass. Both fixture PNGs were regenerated and independently viewed: the two sizes preserve hierarchy, the longer message and overflow label fit, and the footer is absent. Changing only validity updates the JSON report without changing pixels.</p>
 <p>acceptance: pass 2026-12-01 output/today.png output/long-message.png (principal's lowercase, one-line correction)</p>
 <p>ISC-6: all twelve tests pass, including exact three-color palette, red-region confinement and red area below 2 percent. Both regenerated PNGs received independent visual pass: red first rule and programme heading, black remaining content, uniform regular header.</p>
@@ -1609,7 +1613,7 @@ td code { font-size: 11px; padding: 1px 5px; }
 
   <footer class="footer">
     <div class="left">~/LocalDocuments/dailymum/ISA.md</div>
-    <div class="right">Rendered · 2026-12-02 18:02:00 UTC</div>
+    <div class="right">Rendered · 2026-12-02 18:10:57 UTC</div>
   </footer>
 
 </div>
