@@ -120,7 +120,7 @@ It does not mean implementation or hardware acceptance is complete.
   transition, and for an expiry too close to permit safe display and removal?
   [Coverage, Spec §FR-008–010; Display contract §Display Selection and Deadlines]
 
-- [ ] CHK021 Does one saved calendar revision supply both text and time fields, without a
+- [X] CHK021 Does one saved calendar revision supply both text and time fields, without a
   separate confirmation step, editable table or monitoring requirement for family?
   [Consistency, Spec §FR-008; Family input contract §Shared Calendar]
 

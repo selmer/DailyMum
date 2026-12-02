@@ -1428,7 +1428,7 @@ td code { font-size: 11px; padding: 1px 5px; }
       <span class="brand-divider">·</span>
       <div class="brand-context">ISA</div>
     </div>
-    <div class="brand-tag">4/4 criteria closed</div>
+    <div class="brand-tag">6/7 criteria closed</div>
   </header>
 
   <div class="doc-header">Ideal State Artifact</div>
@@ -1438,11 +1438,11 @@ td code { font-size: 11px; padding: 1px 5px; }
   <dl class="metadata">
     <div class="meta-line"><dt>slug</dt><dd class="mono">firmware</dd></div>
     <div class="meta-line"><dt>updated</dt><dd class="mono">—</dd></div>
-    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span></dd></div>
+    <div class="meta-line"><dt>state</dt><dd><span class="badge phase ascending"><span class="label">Phase</span> 🧗 ASCENDING</span></dd></div>
     <div class="meta-line meta-progress"><dt>progress</dt><dd><div class="progress-rail">
     <span class="text">PROGRESS</span>
-    <div class="rail"><div class="fill" style="width:100%"></div></div>
-    <span class="text"><span class="num">4</span> / 4 <span style="opacity:.6">·</span> 100%</span>
+    <div class="rail"><div class="fill" style="width:86%"></div></div>
+    <span class="text"><span class="num">6</span> / 7 <span style="opacity:.6">·</span> 86%</span>
   </div></dd></div>
   </dl>
 
@@ -1455,7 +1455,7 @@ td code { font-size: 11px; padding: 1px 5px; }
     <div class="hero-callout-text">Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?</div>
   </aside>
 
-  <nav class="phase-bar" aria-label="Run lifecycle"><div class="phase-slot passed"><div class="dot"></div><div class="label">📐 Marking</div></div><div class="phase-slot passed"><div class="dot"></div><div class="label">🧗 Ascending</div></div><div class="phase-slot active"><div class="dot"></div><div class="label">🪨 Cairn</div></div></nav>
+  <nav class="phase-bar" aria-label="Run lifecycle"><div class="phase-slot passed"><div class="dot"></div><div class="label">📐 Marking</div></div><div class="phase-slot active"><div class="dot"></div><div class="label">🧗 Ascending</div></div><div class="phase-slot"><div class="dot"></div><div class="label">🪨 Cairn</div></div></nav>
 
   <div class="toc">
     <div class="toc-label">Contents</div>
@@ -1492,12 +1492,15 @@ td code { font-size: 11px; padding: 1px 5px; }
   <div class="section-eyebrow"><span class="num">03</span>Criteria</div>
   <section class="section section-criteria" id="section-criteria">
     <h2>Criteria <a class="anchor-link" href="#section-criteria" aria-label="link to section">#</a></h2>
-<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">4</span><span class="lbl">passed</span></span></div>
+<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">6</span><span class="lbl">passed</span></span><span class="isc-count pending"><span class="dot"></span><span class="n">1</span><span class="lbl">pending</span></span></div>
 <ul class="isc-list">
 <li class="isc passed"><a id="HW-1"></a><span class="isc-glyph">●</span><span class="isc-id">HW-1</span><span class="isc-body">The connected chip is identified without overwriting flash. Probe: esptool chip-id.</span></li>
 <li class="isc passed"><a id="HW-2"></a><span class="isc-glyph">●</span><span class="isc-id">HW-2</span><span class="isc-body">The pinned test firmware compiles for the documented ESP32 board configuration. Probe: Arduino CLI compile.</span></li>
 <li class="isc passed"><a id="HW-3"></a><span class="isc-glyph">●</span><span class="isc-id">HW-3</span><span class="isc-body">A one-shot refresh reaches panel sleep within bounded execution. Probe: serial trace.</span></li>
 <li class="isc passed"><a id="HW-4"></a><span class="isc-glyph">●</span><span class="isc-id">HW-4</span><span class="isc-body">Actual panel pixels show the expected black/white/red image. Probe: direct physical observation or capture.</span></li>
+<li class="isc passed"><a id="HW-5"></a><span class="isc-glyph">●</span><span class="isc-id">HW-5</span><span class="isc-body">The synthetic USB frame preserves every pixel of the accepted 800 × 480 preview. Probe: decoded-plane equality against the source raster.</span></li>
+<li class="isc passed"><a id="HW-6"></a><span class="isc-glyph">●</span><span class="isc-id">HW-6</span><span class="isc-body">The uploaded preview reaches panel sleep after one full refresh. Probe: serial completion trace from the uploaded sketch.</span></li>
+<li class="isc pending"><a id="HW-7"></a><span class="isc-glyph">○</span><span class="isc-id">HW-7</span><span class="isc-body">The agenda is visible on the physical panel. Probe: direct observation or capture.</span></li>
 </ul>
   </section>
 
@@ -1516,7 +1519,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-test-strategy" id="section-test-strategy">
     <h2>Test Strategy <a class="anchor-link" href="#section-test-strategy" aria-label="link to section">#</a></h2>
 
-<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>HW-1</td><td>bash</td><td>Real chip responds</td><td>ESP32 identity</td><td>esptool chip-id</td><td>literal</td></tr><tr><td>HW-2</td><td>bash</td><td>Demo compiles</td><td>exit 0</td><td>arduino-cli compile</td><td>literal</td></tr><tr><td>HW-3</td><td>bash</td><td>One refresh reaches sleep, no busy hang</td><td>serial trace</td><td>serial monitor</td><td>literal</td></tr><tr><td>HW-4</td><td>manual</td><td>Visible image matches test</td><td>principal's physical acceptance</td><td>direct observation or capture</td><td>literal</td></tr></tbody></table>
+<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>HW-1</td><td>bash</td><td>Real chip responds</td><td>ESP32 identity</td><td>esptool chip-id</td><td>literal</td></tr><tr><td>HW-2</td><td>bash</td><td>Demo compiles</td><td>exit 0</td><td>arduino-cli compile</td><td>literal</td></tr><tr><td>HW-3</td><td>bash</td><td>One refresh reaches sleep, no busy hang</td><td>serial trace</td><td>serial monitor</td><td>literal</td></tr><tr><td>HW-4</td><td>manual</td><td>Visible image matches test</td><td>principal's physical acceptance</td><td>direct observation or capture</td><td>literal</td></tr><tr><td>HW-5</td><td>bash</td><td>Decoded planes match source raster</td><td>zero mismatches</td><td>synthetic frame raster comparison</td><td>literal</td></tr><tr><td>HW-6</td><td>bash</td><td>Preview refresh reaches sleep</td><td>serial completion</td><td>USB upload and serial monitor</td><td>literal</td></tr><tr><td>HW-7</td><td>manual</td><td>Agenda appears on panel</td><td>visible agenda</td><td>direct observation or capture</td><td>literal</td></tr></tbody></table>
   </section>
 
   <div class="section-eyebrow"><span class="num">06</span>Decisions</div>
@@ -1538,12 +1541,13 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-status" id="section-status">
     <h2>Status <a class="anchor-link" href="#section-status" aria-label="link to section">#</a></h2>
 
-<p>HW-1: esptool 5.7.0 identified ESP32-D0WD-V3 revision 3.1 at /dev/ttyACM0 on 2026-12-02. No flash write performed. HW-2: Arduino CLI 1.6.0 with ESP32 core 2.0.17 compiled successfully: 272609 bytes program (20%), 21480 bytes globals (6%). <code>IsaCheck.ts bar</code> returned clean. HW-3: USB upload completed with all four flash data hashes verified. Serial output reported <code>Refresh BUSY completed in 35840 ms</code> followed by <code>DONE: panel sleep command completed; no further refreshes</code>. Evidence: <code>evidence/first-flash.md</code>. HW-4: You confirmed physical test success with &quot;We have liftoff&quot; after the demo ran, 2026-12-02. This is principal-reported physical acceptance, not an assistant-viewed capture or a detailed color/readability evaluation. acceptance: pass 2026-12-02 principal's direct observation, &quot;We have liftoff&quot;; serial evidence in evidence/first-flash.md.</p>
+<p>The synthetic USB preview is a bench test using the accepted local fixture. It does not complete the integrated transport and bundle tasks. The principal confirmed CHK021 and authorized proceeding; reviewer checklist markers are left unchanged by the implement workflow.</p>
+<p>HW-1: esptool 5.7.0 identified ESP32-D0WD-V3 revision 3.1 at /dev/ttyACM0 on 2026-12-02. No flash write performed. HW-2: Arduino CLI 1.6.0 with ESP32 core 2.0.17 compiled successfully: 272609 bytes program (20%), 21480 bytes globals (6%). <code>IsaCheck.ts bar</code> returned clean. HW-3: USB upload completed with all four flash data hashes verified. Serial output reported <code>Refresh BUSY completed in 35840 ms</code> followed by <code>DONE: panel sleep command completed; no further refreshes</code>. Evidence: <code>evidence/first-flash.md</code>. HW-4: You confirmed physical test success with &quot;We have liftoff&quot; after the demo ran, 2026-12-02. This is principal-reported physical acceptance, not an assistant-viewed capture or a detailed color/readability evaluation. HW-5: The two decoded 48,000-byte planes matched all 384,000 pixels of the accepted preview. The ESP32 build used 365517 bytes of program space and 21480 bytes of global memory. All 16 NAS tests passed. HW-6: USB upload verified all four flash hashes. The synthetic agenda sketch reported a 35845 ms refresh followed by the completed panel sleep command. See <code>evidence/usb-agenda.md</code>. HW-7: Physical appearance of the agenda awaits a direct observation. The acceptance line below applies to the earlier Waveshare sample. acceptance: pass 2026-12-02 principal's direct observation, &quot;We have liftoff&quot;; serial evidence in evidence/first-flash.md.</p>
   </section>
 
   <footer class="footer">
     <div class="left">~/LocalDocuments/dailymum/firmware/ISA.md</div>
-    <div class="right">Rendered · 2026-12-02 17:18:47 UTC</div>
+    <div class="right">Rendered · 2026-12-02 17:28:01 UTC</div>
   </footer>
 
 </div>

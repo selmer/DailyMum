@@ -1,6 +1,6 @@
 ---
-phase: complete
-progress: 4/4
+phase: climbing
+progress: 6/7
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -36,6 +36,9 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [x] HW-2: The pinned test firmware compiles for the documented ESP32 board configuration. Probe: Arduino CLI compile.
 - [x] HW-3: A one-shot refresh reaches panel sleep within bounded execution. Probe: serial trace.
 - [x] HW-4: Actual panel pixels show the expected black/white/red image. Probe: direct physical observation or capture.
+- [x] HW-5: The synthetic USB frame preserves every pixel of the accepted 800 × 480 preview. Probe: decoded-plane equality against the source raster.
+- [x] HW-6: The uploaded preview reaches panel sleep after one full refresh. Probe: serial completion trace from the uploaded sketch.
+- [ ] HW-7: The agenda is visible on the physical panel. Probe: direct observation or capture.
 
 ## Anti-criteria
 
@@ -51,6 +54,9 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-2 | bash | Demo compiles | exit 0 | arduino-cli compile | literal |
 | HW-3 | bash | One refresh reaches sleep, no busy hang | serial trace | serial monitor | literal |
 | HW-4 | manual | Visible image matches test | principal's physical acceptance | direct observation or capture | literal |
+| HW-5 | bash | Decoded planes match source raster | zero mismatches | synthetic frame raster comparison | literal |
+| HW-6 | bash | Preview refresh reaches sleep | serial completion | USB upload and serial monitor | literal |
+| HW-7 | manual | Agenda appears on panel | visible agenda | direct observation or capture | literal |
 
 ## Decisions
 
@@ -64,8 +70,13 @@ A simple visible greeting confirms that the actual hardware can become the daily
 
 ## Status
 
+The synthetic USB preview is a bench test using the accepted local fixture. It does not complete the integrated transport and bundle tasks. The principal confirmed CHK021 and authorized proceeding; reviewer checklist markers are left unchanged by the implement workflow.
+
 HW-1: esptool 5.7.0 identified ESP32-D0WD-V3 revision 3.1 at /dev/ttyACM0 on 2026-12-02. No flash write performed.
 HW-2: Arduino CLI 1.6.0 with ESP32 core 2.0.17 compiled successfully: 272609 bytes program (20%), 21480 bytes globals (6%). `IsaCheck.ts bar` returned clean.
 HW-3: USB upload completed with all four flash data hashes verified. Serial output reported `Refresh BUSY completed in 35840 ms` followed by `DONE: panel sleep command completed; no further refreshes`. Evidence: `evidence/first-flash.md`.
 HW-4: You confirmed physical test success with "We have liftoff" after the demo ran, 2026-12-02. This is principal-reported physical acceptance, not an assistant-viewed capture or a detailed color/readability evaluation.
+HW-5: The two decoded 48,000-byte planes matched all 384,000 pixels of the accepted preview. The ESP32 build used 365517 bytes of program space and 21480 bytes of global memory. All 16 NAS tests passed.
+HW-6: USB upload verified all four flash hashes. The synthetic agenda sketch reported a 35845 ms refresh followed by the completed panel sleep command. See `evidence/usb-agenda.md`.
+HW-7: Physical appearance of the agenda awaits a direct observation. The acceptance line below applies to the earlier Waveshare sample.
 acceptance: pass 2026-12-02 principal's direct observation, "We have liftoff"; serial evidence in evidence/first-flash.md.

@@ -5,6 +5,14 @@ import { join } from "node:path";
 const revision = "d28b3c4cfc78eef1c6cd6e6e3013654e449d2864";
 const directory = "/tmp/dailymum-hardware/epd7in5b_V2";
 const files = ["epd7in5b_V2.cpp", "epd7in5b_V2.h", "epd7in5b_V2.ino", "epdif.cpp", "epdif.h", "imagedata.cpp", "imagedata.h"];
+const args = Bun.argv.slice(2);
+const agenda = args[0] === "--agenda" && args.length === 1;
+if (args.length !== 0 && !agenda) throw new Error("Usage: bun firmware/prepare.ts [--agenda]");
+
+const width = 800;
+const height = 480;
+const fixturePng = "/tmp/dailymum-hardware/synthetic-agenda.png";
+const repo = join(import.meta.dir, "..");
 
 function replace(source: string, before: string, after: string) {
   if (source.split(before).length !== 2) throw new Error(`Unexpected upstream source: ${before}`);
@@ -12,6 +20,45 @@ function replace(source: string, before: string, after: string) {
 }
 
 await mkdir(directory, { recursive: true });
+if (agenda) {
+  const render = Bun.spawnSync([
+    "python3", "-m", "dailymum", "--input", "tests/fixtures/example-calendar.json",
+    "--now", "2026-12-01T09:00:00+01:00", "--output", fixturePng,
+  ], { cwd: repo, env: { ...process.env, PYTHONPATH: join(repo, "nas/src") }, stdout: "inherit", stderr: "inherit" });
+  if (render.exitCode !== 0) throw new Error("Synthetic agenda rendering failed");
+
+  const size = Bun.spawnSync(["magick", "identify", "-format", "%wx%h", fixturePng]);
+  if (size.exitCode !== 0 || size.stdout.toString() !== `${width}x${height}`) {
+    throw new Error("Expected a single 800 x 480 agenda image");
+  }
+  const raster = Bun.spawnSync(["magick", fixturePng, "-depth", "8", "rgba:-"]);
+  if (raster.exitCode !== 0 || raster.stdout.length !== 4 * width * height) {
+    throw new Error("Could not read the full agenda raster");
+  }
+
+  // Displaypart expects zero bits for ink in both inputs. It inverts the red
+  // bytes when sending them to the controller, whose red plane uses one for ink.
+  const black = new Uint8Array(width * height / 8).fill(0xff);
+  const red = new Uint8Array(black.length).fill(0xff);
+  for (let pixel = 0; pixel < width * height; pixel++) {
+    const [r, g, b, alpha] = raster.stdout.subarray(pixel * 4, pixel * 4 + 4);
+    if (alpha !== 255) throw new Error(`Unexpected transparency at pixel ${pixel}`);
+    if (r === 255 && g === 255 && b === 255) continue;
+    const plane = r === 0 && g === 0 && b === 0 ? black : r === 176 && g === 32 && b === 32 ? red : undefined;
+    if (!plane) throw new Error(`Unexpected RGB at pixel ${pixel}: ${r},${g},${b}`);
+    plane[pixel >> 3] &= ~(0x80 >> (pixel & 7));
+  }
+
+  const declaration = (name: string, plane: Uint8Array) => {
+    const rows = [];
+    for (let start = 0; start < plane.length; start += 24) {
+      rows.push(Array.from(plane.subarray(start, start + 24), byte => `0x${byte.toString(16).padStart(2, "0")}`).join(", "));
+    }
+    return `static const unsigned char ${name}[] PROGMEM = {\n${rows.join(",\n")}\n};`;
+  };
+  await Bun.write(join(directory, "agenda_frame.h"), `#pragma once\n#include <pgmspace.h>\n${declaration("AGENDA_BLACK", black)}\n${declaration("AGENDA_RED", red)}\n`);
+}
+
 for (const file of files) {
   const url = new URL(`https://raw.githubusercontent.com/waveshareteam/e-Paper/${revision}/Arduino/epd7in5b_V2/${file}`);
   const response = await fetch(url);
@@ -51,6 +98,12 @@ for (const file of files) {
     source = replace(source, "    epd.Displaypart(IMAGE_DATA,250, 100,240,103, 0);", '    Serial.println("Panel initialized; writing black plane");\n    epd.Displaypart(IMAGE_DATA,250, 100,240,103, 0);');
     source = replace(source, "    epd.Displaypart(IMAGE_DATA,250, 300,240,103, 1);", '    Serial.println("Writing red plane; refreshing once");\n    const unsigned long started = millis();\n    epd.Displaypart(IMAGE_DATA,250, 300,240,103, 1);\n    Serial.printf("Refresh BUSY completed in %lu ms\\n", millis() - started);');
     source = replace(source, "    epd.Sleep();", '    epd.Sleep();\n    Serial.println("DONE: panel sleep command completed; no further refreshes");');
+    if (agenda) {
+      source = replace(source, '#include "imagedata.h"', '#include "agenda_frame.h"');
+      source = replace(source, "DailyMum B V2/V3 demo: starting", "DailyMum synthetic agenda: starting");
+      source = replace(source, "epd.Displaypart(IMAGE_DATA,250, 100,240,103, 0);", `epd.Displaypart(AGENDA_BLACK, 0, 0, ${width}, ${height}, 0);`);
+      source = replace(source, "epd.Displaypart(IMAGE_DATA,250, 300,240,103, 1);", `epd.Displaypart(AGENDA_RED, 0, 0, ${width}, ${height}, 1);`);
+    }
   }
   await Bun.write(join(directory, file), source);
 }

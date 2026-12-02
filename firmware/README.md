@@ -54,3 +54,13 @@ The first USB flash on 2026-12-02 completed with all flash hashes verified.
 The serial trace reported a 35840 ms refresh followed by completed panel sleep.
 The switch was A and the ribbon used the e-paper adapter. Physical pixels remain
 unverified. Exact upload command and observations: [first-flash evidence](evidence/first-flash.md).
+
+## Show the synthetic example agenda
+
+Use `bun firmware/prepare.ts --agenda` in place of the first command above.
+This mode uses the existing NAS renderer and the version-controlled synthetic
+calendar fixture with a fixed date. It requires the NAS preview dependencies
+and ImageMagick 7 (`magick`). The generated PNG and the two panel planes remain
+under `/tmp/dailymum-hardware`. The driver performs one full-screen refresh per
+boot and sends the panel sleep command. Running preparation without `--agenda`
+selects the original Waveshare sample again.

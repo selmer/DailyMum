@@ -48,6 +48,10 @@ timing only. It does not prove anonymous download or reader suitability.
 
 ## Phase 2: Foundational — Transport and Shared Contract
 
+Bench preview follow-up (2026-12-02), independent of Drive and the integrated bundle:
+
+- [X] T049 Transfer the accepted synthetic NAS preview through USB using `firmware/prepare.ts` and verify the full raster and serial refresh/sleep. Physical appearance is tracked separately in `firmware/ISA.md` (HW-7). See `firmware/evidence/usb-agenda.md`.
+
 **Purpose**: Prove the chosen path before implementing the complete source/render pipeline.
 All story implementation depends on this phase, including G0/G1/G2 evidence.
 
