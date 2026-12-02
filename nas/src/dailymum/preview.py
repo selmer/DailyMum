@@ -154,16 +154,23 @@ def render(day, now):
             raise ValueError("Text would escape the canvas")
         draw.text((x, y), value, font=font, fill=color, anchor=anchor)
 
+    body_font = load_font(36)
     message_lines, message_fallback = [], False
     if day.message:
-        message_lines = fit_lines(day.message.text, load_font(30), 736, 2)
+        message_lines = fit_lines(day.message.text, body_font, 736, 2)
         if message_lines is None:
             message_fallback = True
             message_lines = ["Er staat een lang bericht in de agenda"]
     compact = len(message_lines) > 1
     capacity = 1 if compact else 2
     chosen = day.select(capacity)
-    if not compact and any(fit_lines(e.text, load_font(36), 598, 1) is None for e in chosen):
+    all_day_label = "Hele dag"
+    all_day_title_x = max(174, 49 + int(load_font(36, True).getlength(all_day_label)))
+
+    def title_x(entry):
+        return all_day_title_x if entry.all_day else 174
+
+    if not compact and any(fit_lines(e.text, body_font, 772 - title_x(e), 1) is None for e in chosen):
         capacity = 1
         chosen = day.select(capacity)
     overflow = len(day.appointments) - len(chosen)
@@ -172,32 +179,31 @@ def render(day, now):
         text(x, baseline, wording, size, bold)
     text(400, 159, f"{day.date.day} {MONTHS[day.date.month - 1]} {day.date.year}", 36, align="center")
     draw.line((28, 193, 772, 193), fill=RED, width=2)
-    text(32, 240, "Vandaag", 28, True, color=RED)
+    text(32, 240, "Vandaag", 36, True, color=RED)
     if overflow:
-        text(772, 240, "Meer afspraken vandaag", 24, align="right")
+        text(772, 240, "Meer afspraken vandaag", 36, align="right")
     if not chosen:
         text(32, 298, "Vandaag geen afspraken", 36)
     appointment_fallbacks = 0
     for index, entry in enumerate(chosen):
         baseline = (298, 359)[index]
-        label = "Hele dag" if entry.all_day else entry.start.strftime("%H:%M")
-        text(32, baseline, label, 24 if entry.all_day else 36, True)
-        lines = fit_lines(entry.text, load_font(36), 598, 1 if compact or capacity == 2 else 2)
+        label = all_day_label if entry.all_day else entry.start.strftime("%H:%M")
+        x = title_x(entry)
+        text(32, baseline, label, 36, True)
+        lines = fit_lines(entry.text, body_font, 772 - x, 1 if compact or capacity == 2 else 2)
         if lines is None:
             lines = ["Een afspraak past niet volledig"]
             appointment_fallbacks += 1
         for offset, line in enumerate(lines):
-            text(174, baseline + offset * 40, line, 36)
+            text(x, baseline + offset * 40, line, 36)
     separator = 322 if compact else 393
     draw.line((28, separator, 772, separator), fill=(0, 0, 0), width=2)
     for index, line in enumerate(message_lines):
-        text(400, (370 + index * 42) if compact else 440, line, 30, align="center")
+        text(400, (370 + index * 42) if compact else 440, line, 36, align="center")
     midnight = datetime.combine(day.date + timedelta(days=1), time.min, day.zone)
     valid_until = min(now + timedelta(hours=2), midnight)
     if day.message:
         valid_until = min(valid_until, day.message.end)
-    footer = f"Geldig tot {valid_until.day} {MONTHS[valid_until.month - 1][:3]}. {valid_until:%H:%M}"
-    text(772, 468, footer, 14, align="right")
     report = {"width": 800, "height": 480, "shown_appointments": len(chosen),
               "overflow": overflow, "repaired_end_times": day.repaired_ends,
               "message_fallback": message_fallback, "appointment_fallbacks": appointment_fallbacks,

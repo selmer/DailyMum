@@ -68,8 +68,8 @@ to actual panel measurements. No guarantee of instantaneous or flicker-free refr
 a few family editors. Use the [version 2 concept](../../design/agenda-concept-v2.svg) as
 the candidate layout: two event rows, centered weekday/date, fixed time/title columns
 and a separate message area. See [screen-layout.md](contracts/screen-layout.md).
-The full heading is regular 42 px with no separate weekday emphasis; agenda 36 px and
-message 30 px are reference sizes. Text is adapted automatically
+The full heading is regular 42 px with no separate weekday emphasis; all other visible
+text is 36 px. Text is adapted automatically
 without a family-facing character-limit rejection. Capacity and typography remain subject to
 physical validation, not a claim that the concept is approved for placement.
 
@@ -136,7 +136,7 @@ or custom family UI is introduced.
 
 [research.md](research.md) records sources, alternatives and unproven assumptions.
 Chosen design: fixed-size three-frame bundle, one shared calendar for all entries,
-stable per-raster printed expiry, and same-ID Drive updates.
+internal expiry metadata, and same-ID Drive updates.
 Research R9/R10 record the cadence correction and reference-layout choice.
 Exact panel identity and anonymous Drive propagation cannot be settled by documentation;
 they are explicit feasibility probes rather than unresolved product questions.
@@ -155,11 +155,9 @@ omits the message and retains the programme until its own deadline. A third, dat
 safe image has no personal content. All three are rendered on the NAS.
 The device only validates bytes, checks time and selects a frame.
 
-Reuse image bytes and printed validity while they remain useful; source validation
-metadata can change without altering frame hashes. Renew the printed horizon when less
-than 20 minutes remain or actual content changes. A changed printed expiry is a visible
-change requiring refresh, not an identical frame. Manufacturer-required maintenance
-refresh is necessary upkeep and is recorded separately.
+Reuse image bytes while content is unchanged. Successful source revalidation can renew
+internal expiry metadata without altering frame hashes, within the applicable day,
+message and source-age limits. Record manufacturer-required maintenance refresh separately.
 
 Initial reads and retrieval are attempted automatically once prerequisites are ready;
 later attempts use configured cadence/backoff. A change may wait for both source

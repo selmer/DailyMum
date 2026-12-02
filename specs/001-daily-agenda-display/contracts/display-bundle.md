@@ -48,8 +48,8 @@ bytes, invalid plane overlap, or any digest mismatch. Check integer arithmetic b
 Require source_validated_at <= issued_at <= trusted_now + measured clock tolerance;
 programme_not_after <= source_validated_at + 7200 and <= display_day_end;
 normal_not_after <= programme_not_after. Normal may not outlive its message expiry,
-which the producer encodes through normal_not_after. Both normal deadlines must match
-their corresponding visible "Geldig tot" footer. Day end must be after day start.
+which the producer encodes through normal_not_after. Deadlines are internal metadata.
+Day end must be after day start.
 
 An old candidate can supply safe fallback bytes but cannot reactivate expired content.
 Ignore lower sequences while a newer one is active; a reused sequence with different
@@ -83,10 +83,8 @@ cannot be claimed to meet this contract; it fails placement readiness.
 
 ## Stable Pixels and Source Freshness
 
-source_validated_at can advance after a successful read while image bytes and printed
-deadlines remain unchanged. It cannot extend normal_not_after or programme_not_after
-without changing the corresponding footer pixels. Producer re-renders the horizon when
-under 20 minutes remain or actual content/layout changes. Device compares selected frame
+Successful source validation can renew source_validated_at and the internal deadlines
+within the day, message and source-age limits without changing image bytes. Device compares selected frame
 hashes, not whole-file hash, to decide whether to redraw. Record manufacturer-required
 maintenance refresh separately; it is not content-change polling.
 

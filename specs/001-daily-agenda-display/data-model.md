@@ -77,9 +77,9 @@ Fields: durable increasing sequence, issued_at, source_validated_at, display-day
 normal_not_after, programme_not_after, three frame SHA-256 digests, layout version privately.
 Frame bodies are normal, programme-without-message, and generic-safe.
 
-Programme deadline = min(render horizon, local midnight, included-source age limit).
-Render horizon initially <= successful validation + 7200 seconds. Reusing an existing
-raster never extends its printed deadline. Normal deadline additionally respects message
+Programme deadline = min(local midnight, included-source age limit).
+Only successful revalidation can renew the source-age limit; reusing pixels alone
+cannot renew it. Normal deadline additionally respects message
 expiry when a message is present. If none is present, normal and programme pixels/deadlines
 are identical. Generic-safe is date-free, contains no message/programme and can persist.
 Use a new sequence for changed envelope metadata, even when pixel digests are unchanged.

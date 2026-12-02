@@ -85,7 +85,7 @@ class PreviewTests(unittest.TestCase):
     def test_message_uses_two_lines_and_retains_negation(self):
         wording = "Papa is niet boodschappen doen. Hij is thuis en krijgt om 14:00 bezoek."
         day = normalize({"items": [item("Koffie"), item("Bericht: " + wording, start=NOW.isoformat())]}, NOW)
-        lines = fit_lines(day.message.text, load_font(30), 736, 2)
+        lines = fit_lines(day.message.text, load_font(36), 736, 2)
         self.assertEqual(len(lines), 2)
         self.assertEqual(" ".join(lines), wording)
         image, report = render(day, NOW)
@@ -120,7 +120,14 @@ class PreviewTests(unittest.TestCase):
         red_pixels = [(x, y) for y in range(480) for x in range(800) if pixels[x, y] == RED]
         self.assertLess(len(red_pixels), 800 * 480 * 0.02)
         self.assertTrue(all((28 <= x <= 772 and 192 <= y <= 195) or
-                            (32 <= x <= 200 and 208 <= y <= 247) for x, y in red_pixels))
+                            (32 <= x <= 210 and 200 <= y <= 251) for x, y in red_pixels))
+
+    def test_expiry_metadata_changes_without_a_visible_footer(self):
+        later = NOW.replace(minute=5)
+        before, first = render(normalize({"items": []}, NOW), NOW)
+        after, second = render(normalize({"items": []}, later), later)
+        self.assertNotEqual(first["valid_until"], second["valid_until"])
+        self.assertEqual(before.tobytes(), after.tobytes())
 
 
 if __name__ == "__main__":

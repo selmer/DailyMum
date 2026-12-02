@@ -17,11 +17,10 @@ fit. No browser controls, interaction or decorative images.
 |--------|--------------------|---------|
 | Day header | Combined sentence centered x=400, baseline y=100; date baseline y=159 | Entire sentence regular 42 px with normal word spacing; date 36 px |
 | First separator | x=28..772, y=193 | Red 2 px rule |
-| Programme label | x=32, baseline y=240 | Vandaag, red bold 28 px |
-| Two agenda rows | Baselines y=298/359; time x=32, title x=174 | Time bold and title regular, 36 px |
+| Programme label | x=32, baseline y=240 | Vandaag, red bold 36 px; overflow label regular 36 px |
+| Two agenda rows | Baselines y=298/359; time x=32, timed title x=174 | Time bold and title regular, 36 px; all-day titles allow room for their label |
 | Message separator | x=28..772, y=393 | Black 2 px rule |
-| Family message | Center x=400, baseline y=440 | 30 px; one reference line |
-| Validity footer | Right edge x=772, baseline y=468 | 14 px secondary text |
+| Family message | Center x=400, baseline y=440 | 36 px; one reference line |
 
 Coordinates describe the editable candidate; they do not prove readability at the actual
 chair-side distance. Example text is synthetic. Dates follow the configured local day.
@@ -51,7 +50,7 @@ through physical validation before placement.
 ## Normal and Degraded States
 
 Normal and programme-only frames retain the same date/programme geometry; the latter
-omits the message and carries its own truthful validity footer.
+omits the message. Validity is tracked internally and has no visible footer.
 The generic-safe frame uses the same calm style with only the unavailable wording
 required by FR-010, without expired date, appointments or personal message. Deadline
 transitions are independent of polling.

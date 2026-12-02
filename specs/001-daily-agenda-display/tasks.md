@@ -86,7 +86,7 @@ distance/lighting; actual reader suitability remains part of final placement acc
 
 - [ ] T016 [P] [US1] Implement a NAS-owned layout profile in `nas/src/dailymum/layout.py` and licensed fonts in `nas/assets/fonts/`; cite [data-model.md §Layout Profile](data-model.md#layout-profile): `Layout Profile.layout_version`, `Layout Profile.reference_asset`, `Layout Profile.canvas_width/height`, `Layout Profile.appointment_capacity`, `Layout Profile.font identities/sizes`, `Layout Profile.text-region bounds`, `Layout Profile.glyph support` and `Layout Profile.overflow-indicator allocation` (depends on T014).
 
-- [ ] T017 [US1] Implement day/date and generic-safe Pillow rendering in `nas/src/dailymum/render.py` with the version 2 reference, empty reserved regions, truthful footer and shared bundle output; generate the cold-boot safe asset in `nas/assets/boot-safe.bin` (depends on T008, T015–T016).
+- [ ] T017 [US1] Implement day/date and generic-safe Pillow rendering in `nas/src/dailymum/render.py` with the version 2 reference, empty reserved regions, internal deadlines and shared bundle output; generate the cold-boot safe asset in `nas/assets/boot-safe.bin` (depends on T008, T015–T016).
 
 - [ ] T018 [US1] Integrate the identified panel adapter in `firmware/src/panel.cpp` with bounded plane streaming, logical-to-controller polarity, sleep and measured BUSY failure handling; display a synthetic date bundle without calendar/message sources (depends on T013, T017).
 
@@ -110,7 +110,7 @@ offline expiry, midnight, clock errors and recovery without real Google source c
 
 - [ ] T023 [US4] Implement trusted-time bootstrap, offline-safe boot, independent polling/backoff and clock-error handling in `firmware/src/runtime.cpp`, integrating `scheduler.cpp` without blocking expiry on network work (depends on T022).
 
-- [ ] T024 [US4] Implement the single-publisher periodic worker and atomic state in `nas/src/dailymum/worker.py`, reusing pixels/printed deadlines through revalidation, renewing before validity ends, and attempting initial reads automatically without an edit-delivery guarantee (depends on T017, T021).
+- [ ] T024 [US4] Implement the single-publisher periodic worker and atomic state in `nas/src/dailymum/worker.py`, reusing pixels and renewing internal deadlines after successful revalidation, renewing before validity ends, and attempting initial reads automatically without an edit-delivery guarantee (depends on T017, T021).
 
 - [ ] T025 [US4] Implement bounded redacted diagnostics in `nas/src/dailymum/evidence.py` and `firmware/src/evidence.cpp`; cite [data-model.md §Maintenance Evidence](data-model.md#maintenance-evidence): `Maintenance Evidence.timestamp`, `Maintenance Evidence.component`, `Maintenance Evidence.operation`, `Maintenance Evidence.edition sequence`, `Maintenance Evidence.result`, `Maintenance Evidence.reason code`, `Maintenance Evidence.pixel digest prefix`, `Maintenance Evidence.duration`, `Maintenance Evidence.optional observed refresh completion`; preserve unknown retrieval/display status (depends on T023–T024).
 

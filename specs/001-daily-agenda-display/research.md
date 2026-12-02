@@ -92,17 +92,16 @@ Use bounded exponential retry with jitter; retries never renew source freshness.
 [Uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads),
 [downloads](https://developers.google.com/workspace/drive/api/guides/manage-downloads).
 
-## R7. Separate Source Validation, Printed Validity and Pixel Identity
+## R7. Separate Source Validation, Internal Validity and Pixel Identity
 
-**Decision**: Keep each rendered image's printed deadline fixed; reuse its pixels during
-source revalidation. Renew the rendered horizon near expiry, not at every metadata heartbeat.
-**Rationale**: A changed "Geldig tot" footer changes pixels even when appointments do not.
-Normal and message-free frames have different deadlines. Metadata cannot extend their
-printed validity. A generic pre-rendered safe frame is selected offline when validity ends.
+**Decision**: Keep validity in metadata and reuse unchanged pixels during revalidation.
+**Rationale**: The owner approved removing the normal-screen validity footer. Normal and
+message-free frames can have different deadlines. A generic pre-rendered safe frame
+is selected offline when validity ends.
 **Alternatives considered**: Firmware typography violates centralized rendering;
 retaining expired content violates the spec; redrawing for every heartbeat is unnecessary.
-**Probe**: Hash fixture tests, unchanged-frame redraw count, visible deadline versus
-metadata consistency, and scheduled message removal without connectivity.
+**Probe**: Hash fixture tests, unchanged-frame redraw count, internal deadline validation
+and scheduled message removal without connectivity.
 This is a design inference from FR-008/010/013, not a vendor-guaranteed capability.
 
 ## R8. Expiry Is a Panel Completion Deadline

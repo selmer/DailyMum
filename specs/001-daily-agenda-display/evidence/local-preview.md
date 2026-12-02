@@ -8,6 +8,12 @@ or hardware/reader acceptance is claimed. Existing review checkboxes remain unch
 
 ## Executed Commands
 
+Latest typography revision: 42 px for the day sentence, 36 px for all remaining
+visible text, and no validity footer. Both example PNGs were regenerated from
+the fixture CLI. Thirteen tests pass, including the comparison that shows
+the reported validity can change while the image pixels stay identical.
+The timing of physical refresh remains unverified.
+
 Latest color revision: both PNGs now use exactly white, black and preview red (#b02020).
 Red marks the first separator and "Vandaag" only. All twelve tests pass, including a
 color-plane regression that prevents gray antialiased body-text edges mapping to red.

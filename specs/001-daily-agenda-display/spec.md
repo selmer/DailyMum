@@ -177,8 +177,8 @@ record separately what was published, retrieved, and visibly refreshed.
   state once the powered device can refresh; do not manufacture a date or programme.
 
 - Total power loss: an e-ink image may remain visible without power. Active expiry
-  behavior is guaranteed only while powered; permanent power and a visible content-validity
-  date/time are required mitigations, not a claim that the powerless panel can update.
+  behavior is guaranteed only while powered. Continuous power is required for placement.
+  The visible date helps identify a previous day's image; same-day staleness may be unclear.
 
 ## Requirements *(mandatory)*
 
@@ -240,8 +240,7 @@ record separately what was published, retrieved, and visibly refreshed.
   download alone. While continuously powered, after at most two hours without
   validated current content, the device MUST replace programme/message with
   "Gegevens niet actueel" and "Vraag het even aan familie". It MAY retain day/date only
-  when its local time is trustworthy. Every normal frame MUST include a small but legible
-  "Geldig tot" date/time that never displaces the primary information. The validity
+  when its local time is trustworthy. Normal frames omit the validity footer. The internal validity
   deadline MUST NOT extend yesterday's programme past the local day boundary or a message
   past its explicit expiry (Story 4 scenario 2).
 

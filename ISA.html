@@ -1428,7 +1428,7 @@ td code { font-size: 11px; padding: 1px 5px; }
       <span class="brand-divider">·</span>
       <div class="brand-context">ISA</div>
     </div>
-    <div class="brand-tag">6/6 criteria closed</div>
+    <div class="brand-tag">8/9 criteria closed</div>
   </header>
 
   <div class="doc-header">Ideal State Artifact</div>
@@ -1438,11 +1438,11 @@ td code { font-size: 11px; padding: 1px 5px; }
   <dl class="metadata">
     <div class="meta-line"><dt>slug</dt><dd class="mono">dailymum</dd></div>
     <div class="meta-line"><dt>updated</dt><dd class="mono">—</dd></div>
-    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span> <span class="badge phase"><span class="label">Iteration</span> ×2</span></dd></div>
+    <div class="meta-line"><dt>state</dt><dd><span class="badge phase complete"><span class="label">Phase</span> 🪨 CAIRN</span> <span class="badge phase"><span class="label">Iteration</span> ×3</span></dd></div>
     <div class="meta-line meta-progress"><dt>progress</dt><dd><div class="progress-rail">
     <span class="text">PROGRESS</span>
-    <div class="rail"><div class="fill" style="width:100%"></div></div>
-    <span class="text"><span class="num">6</span> / 6 <span style="opacity:.6">·</span> 100%</span>
+    <div class="rail"><div class="fill" style="width:89%"></div></div>
+    <span class="text"><span class="num">8</span> / 9 <span style="opacity:.6">·</span> 89%</span>
   </div></dd></div>
   </dl>
 
@@ -1493,7 +1493,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <div class="section-eyebrow"><span class="num">03</span>Criteria</div>
   <section class="section section-criteria" id="section-criteria">
     <h2>Criteria <a class="anchor-link" href="#section-criteria" aria-label="link to section">#</a></h2>
-<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">6</span><span class="lbl">passed</span></span></div>
+<div class="isc-counts"><span class="isc-count passed"><span class="dot"></span><span class="n">8</span><span class="lbl">passed</span></span><span class="isc-count pending"><span class="dot"></span><span class="n">1</span><span class="lbl">pending</span></span></div>
 <ul class="isc-list">
 <li class="isc passed"><a id="ISC-1"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-1</span><span class="isc-body">A documented local CLI reads synthetic Calendar-shaped JSON and writes a</span></li>
 </ul>
@@ -1518,6 +1518,18 @@ td code { font-size: 11px; padding: 1px 5px; }
 <li class="isc passed"><a id="ISC-6"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-6</span><span class="isc-body">Restrained red accents mark only the first separator and &quot;Vandaag&quot; heading;</span></li>
 </ul>
 <p>output uses exactly white, black and red, and content stays understandable without color. Falsifier: palette, red-region and red-area tests plus actual PNG inspection.</p>
+<ul class="isc-list">
+<li class="isc passed"><a id="ISC-7"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-7</span><span class="isc-body">Both preview layouts use only 42 px for the day sentence and 36 px for</span></li>
+</ul>
+<p>other text, with expiry in metadata only. Falsifier: unchanged pixels when only validity changes, plus inspection of both rendered layouts.</p>
+<ul class="isc-list">
+<li class="isc passed"><a id="ISC-8"></a><span class="isc-glyph">●</span><span class="isc-id">ISC-8</span><span class="isc-body">The local preview adapter targets exactly one configured Google Calendar using</span></li>
+</ul>
+<p>read-only access. It requests the display day with recurrence expansion, consumes all pages, and distinguishes a failed read from an empty agenda. Falsifier: adapter tests for scope, day bounds, pagination, field filtering and failure.</p>
+<ul class="isc-list">
+<li class="isc pending"><a id="ISC-9"></a><span class="isc-glyph">○</span><span class="isc-id">ISC-9</span><span class="isc-body">The supplied shared calendar produces a local preview using a read-only</span></li>
+</ul>
+<p>NAS authorization. Falsifier: run the real CLI against the configured calendar and verify the local output without publishing the calendar or image.</p>
   </section>
 
   <div class="section-eyebrow"><span class="num">04</span>Anti-criteria</div>
@@ -1535,7 +1547,7 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-test-strategy" id="section-test-strategy">
     <h2>Test Strategy <a class="anchor-link" href="#section-test-strategy" aria-label="link to section">#</a></h2>
 
-<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>ISC-1</td><td>bash</td><td>CLI creates an 800 x 480 PNG</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-2</td><td>bash</td><td>Fixture normalization is correct</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-3</td><td>bash</td><td>Full words fit or an honest notice is used</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-4</td><td>manual</td><td>Reference-based image acceptance</td><td>independent pass</td><td>View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png</td><td>literal</td></tr><tr><td>ISC-5</td><td>bash</td><td>One-line header fits all weekdays</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-6</td><td>bash</td><td>Palette and restricted red regions match the design</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr></tbody></table>
+<table class="data"><thead><tr><th>isc</th><th>type</th><th>check</th><th>threshold</th><th>tool</th><th>anchors_to</th></tr></thead><tbody><tr><td>ISC-1</td><td>bash</td><td>CLI creates an 800 x 480 PNG</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-2</td><td>bash</td><td>Fixture normalization is correct</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-3</td><td>bash</td><td>Full words fit or an honest notice is used</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-4</td><td>manual</td><td>Reference-based image acceptance</td><td>independent pass</td><td>View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png</td><td>literal</td></tr><tr><td>ISC-5</td><td>bash</td><td>One-line header fits all weekdays</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-6</td><td>bash</td><td>Palette and restricted red regions match the design</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-7</td><td>bash</td><td>Validity changes without altering visible pixels</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-8</td><td>bash</td><td>Fixture adapter reads one calendar with bounded day and pages</td><td>exit 0</td><td>python3 -m unittest discover -s nas/tests -v</td><td>literal</td></tr><tr><td>ISC-9</td><td>manual</td><td>Real shared calendar renders locally under read-only access</td><td>live probe passes</td><td>Run documented authorized calendar preview CLI</td><td>literal</td></tr></tbody></table>
   </section>
 
   <div class="section-eyebrow"><span class="num">06</span>Decisions</div>
@@ -1572,6 +1584,7 @@ td code { font-size: 11px; padding: 1px 5px; }
 <p>acceptance remain outside this milestone.</p>
 <ul class="isc-list">
 <li class="isc pending"><a id="D-auto-2026-12-01T20"></a><span class="isc-glyph">○</span><span class="isc-id">D-auto-2026-12-01T20</span><span class="isc-body">28:02.321Z: Auto-resumed from complete to learn at 2026-12-01T20:28:02.321Z — iteration 2</span></li>
+<li class="isc pending"><a id="D-auto-2026-12-01T22"></a><span class="isc-glyph">○</span><span class="isc-id">D-auto-2026-12-01T22</span><span class="isc-body">49:58.277Z: Auto-resumed from complete to learn at 2026-12-01T22:49:58.277Z — iteration 3</span></li>
 </ul>
   </section>
 
@@ -1579,6 +1592,8 @@ td code { font-size: 11px; padding: 1px 5px; }
   <section class="section section-status" id="section-status">
     <h2>Status <a class="anchor-link" href="#section-status" aria-label="link to section">#</a></h2>
 
+<p>ISC-8: Sixteen unittest cases pass in total. The Calendar tests exercise the DST day boundary, paginated responses through the renderer, restricted fields, private entries and failure on a later page. CLI help exposes the fixture and Calendar modes. ISC-9 is unverified pending Google OAuth consent for the NAS application. No real calendar data was read or published. The Drive connector has no Calendar tool.</p>
+<p>ISC-7: Thirteen tests pass. Both fixture PNGs were regenerated and independently viewed: the two sizes preserve hierarchy, the longer message and overflow label fit, and the footer is absent. Changing only validity updates the JSON report without changing pixels.</p>
 <p>acceptance: pass 2026-12-01 output/today.png output/long-message.png (principal's lowercase, one-line correction)</p>
 <p>ISC-6: all twelve tests pass, including exact three-color palette, red-region confinement and red area below 2 percent. Both regenerated PNGs received independent visual pass: red first rule and programme heading, black remaining content, uniform regular header.</p>
 <p>Latest acceptance supersedes the earlier mixed typography: both PNGs now have an entirely regular 42 px sentence with normal spacing, no separate weekday emphasis. All eleven tests pass, including equal size/weight for every weekday. Independent image acceptance viewed both outputs and returned pass with no clipping or overlap.</p>
@@ -1590,7 +1605,7 @@ td code { font-size: 11px; padding: 1px 5px; }
 
   <footer class="footer">
     <div class="left">~/LocalDocuments/dailymum/ISA.md</div>
-    <div class="right">Rendered · 2026-12-01 20:39:18 UTC</div>
+    <div class="right">Rendered · 2026-12-01 22:59:12 UTC</div>
   </footer>
 
 </div>

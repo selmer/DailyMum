@@ -1,9 +1,9 @@
 ---
-phase: complete
-progress: 6/6
+phase: learn
+progress: 8/9
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
-iteration: 2
-resumed_at: 2026-12-01T20:28:02.321Z
+iteration: 3
+resumed_at: 2026-12-01T22:49:58.277Z
 resumed_from_phase: complete
 ---
 # DailyMum: Local Agenda-to-PNG Slice
@@ -60,6 +60,19 @@ family administration and no claim that a preview proves physical readability.
   output uses exactly white, black and red, and content stays understandable without
   color. Falsifier: palette, red-region and red-area tests plus actual PNG inspection.
 
+- [x] ISC-7: Both preview layouts use only 42 px for the day sentence and 36 px for
+  other text, with expiry in metadata only. Falsifier: unchanged pixels when only
+  validity changes, plus inspection of both rendered layouts.
+
+- [x] ISC-8: The local preview adapter targets exactly one configured Google Calendar using
+  read-only access. It requests the display day with recurrence expansion, consumes
+  all pages, and distinguishes a failed read from an empty agenda. Falsifier: adapter
+  tests for scope, day bounds, pagination, field filtering and failure.
+
+- [ ] ISC-9: The supplied shared calendar produces a local preview using a read-only
+  NAS authorization. Falsifier: run the real CLI against the configured calendar and
+  verify the local output without publishing the calendar or image.
+
 ## Anti-criteria
 
 - No account access, deployment or device tests occur in this local slice.
@@ -76,6 +89,9 @@ family administration and no claim that a preview proves physical readability.
 | ISC-4 | manual | Reference-based image acceptance | independent pass | View /tmp/dailymum-acceptance.png against design/agenda-concept-v2.png | literal |
 | ISC-5 | bash | One-line header fits all weekdays | exit 0 | python3 -m unittest discover -s nas/tests -v | literal |
 | ISC-6 | bash | Palette and restricted red regions match the design | exit 0 | python3 -m unittest discover -s nas/tests -v | literal |
+| ISC-7 | bash | Validity changes without altering visible pixels | exit 0 | python3 -m unittest discover -s nas/tests -v | literal |
+| ISC-8 | bash | Fixture adapter reads one calendar with bounded day and pages | exit 0 | python3 -m unittest discover -s nas/tests -v | literal |
+| ISC-9 | manual | Real shared calendar renders locally under read-only access | live probe passes | Run documented authorized calendar preview CLI | literal |
 
 ## Decisions
 
@@ -101,8 +117,19 @@ family administration and no claim that a preview proves physical readability.
 - Live recurrence expansion, API authorization, firmware, binary publication and physical
   acceptance remain outside this milestone.
 - D-auto-2026-12-01T20:28:02.321Z: Auto-resumed from complete to learn at 2026-12-01T20:28:02.321Z — iteration 2
+- D-auto-2026-12-01T22:49:58.277Z: Auto-resumed from complete to learn at 2026-12-01T22:49:58.277Z — iteration 3
 
 ## Status
+
+ISC-8: Sixteen unittest cases pass in total. The Calendar tests exercise the DST day
+boundary, paginated responses through the renderer, restricted fields, private entries
+and failure on a later page. CLI help exposes the fixture and Calendar modes.
+ISC-9 is unverified pending Google OAuth consent for the NAS application. No real
+calendar data was read or published. The Drive connector has no Calendar tool.
+
+ISC-7: Thirteen tests pass. Both fixture PNGs were regenerated and independently viewed:
+the two sizes preserve hierarchy, the longer message and overflow label fit, and the
+footer is absent. Changing only validity updates the JSON report without changing pixels.
 
 acceptance: pass 2026-12-01 output/today.png output/long-message.png (principal's lowercase, one-line correction)
 

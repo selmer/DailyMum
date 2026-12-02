@@ -32,5 +32,23 @@ The JSON report contains counts and expiry, not private source text or identifie
 
 This is an offline static preview. No device reconnect, expiry-driven physical refresh,
 Drive publishing, OAuth, panel driver or reader-suitability acceptance is implemented.
-The footer belongs to this generated edition; an old PNG never becomes current again
-merely because someone opens it later.
+The JSON report carries the edition's validity deadline. The PNG has no validity footer.
+
+## Read a shared Google Calendar locally
+
+Install the `google-calendar` extra with `uv pip install --python nas/.venv/bin/python -e './nas[google-calendar]'`.
+Use an authorized-user token file obtained via Google Desktop OAuth with the
+`https://www.googleapis.com/auth/calendar.events.readonly` scope and offline access.
+The authorized account must be able to read event details in the named shared calendar.
+Keep the token outside the repository and give only its owner filesystem access.
+
+```sh
+umask 077
+nas/.venv/bin/dailymum --google-calendar "$DAILYMUM_CALENDAR_LINK" \
+  --calendar-token-file "$DAILYMUM_CALENDAR_TOKEN_PATH" --output output/calendar-preview.png
+```
+
+Set the link and token path privately. The reader requests only the display day and the
+event fields the renderer uses, skips explicitly private events, and fails closed on a
+failed or incomplete read. This command writes a local PNG only. It does not publish to
+Drive or schedule updates. The production NAS consent and unattended refresh are later steps.

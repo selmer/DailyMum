@@ -1,0 +1,56 @@
+# First hardware test
+
+Hardware: Waveshare 7.5-inch HAT (B), black/white/red, panel V3; Waveshare
+Universal e-Paper ESP32 Driver Board. The real chip identified as ESP32-D0WD-V3
+revision 3.1 through `/dev/ttyACM0`.
+
+This test uses the official B V2 sample, which Waveshare documents as compatible
+with the V3 panel. It displays the same official sample twice: black near the top,
+red below, on a white background. No calendar or Wi-Fi credentials are involved.
+
+## Sources and adaptations
+
+- [Panel manual](https://www.waveshare.com/wiki/7.5inch_e-Paper_HAT_%28B%29_Manual)
+- [ESP32 board manual](https://www.waveshare.com/wiki/E-Paper_ESP32_Driver_Board)
+- [Pinned upstream demo](https://github.com/waveshareteam/e-Paper/tree/d28b3c4cfc78eef1c6cd6e6e3013654e449d2864/Arduino/epd7in5b_V2)
+
+`prepare.ts` downloads that pinned demo into `/tmp/dailymum-hardware/epd7in5b_V2`.
+It adapts the default Arduino pins to the board's documented fixed wiring:
+MOSI 14, SCLK 13, CS 15, DC 27, RST 26 and BUSY 25. This board has no separate
+panel power GPIO. It uses ESP32's `pgmspace.h` instead of the AVR-only header.
+It adds serial progress at 115200 baud and a 60-second BUSY
+timeout that stops without retrying. The upstream one-shot demo sleeps the panel
+after refreshing; its loop is empty.
+
+The panel ribbon must connect to the ESP32 raw-panel driver directly or via its
+passive extension adapter, rather than routing two active driver circuits together.
+The A/B switch must be matched to the actual board revision: Waveshare's older
+schematic and newer manual disagree about the A/B labels. Confirm the physical
+board's resistor marking before selecting a setting.
+
+## Build
+
+Pinned tools: Arduino CLI 1.6.0; Espressif Arduino core 2.0.17.
+The initial toolchain lives under `/tmp/dailymum-arduino`, with data in `data/`
+and sketches/libraries in `user/`. It can be installed again from Arduino's official
+CLI download and Espressif's package index. No system configuration changes are required.
+
+```sh
+bun firmware/prepare.ts
+ARDUINO_DIRECTORIES_DATA=/tmp/dailymum-arduino/data \
+ARDUINO_DIRECTORIES_USER=/tmp/dailymum-arduino/user \
+/tmp/dailymum-arduino/bin/arduino-cli compile \
+  --fqbn esp32:esp32:esp32 --build-path /tmp/dailymum-hardware/build \
+  /tmp/dailymum-hardware/epd7in5b_V2
+```
+
+Compilation does not flash the device. Hardware wiring and mode confirmation are
+required before upload. Successful compilation or serial completion does not prove
+the physical image appeared. Hardware verification is tracked in `ISA.md`.
+
+## First execution
+
+The first USB flash on 2026-12-02 completed with all flash hashes verified.
+The serial trace reported a 35840 ms refresh followed by completed panel sleep.
+The switch was A and the ribbon used the e-paper adapter. Physical pixels remain
+unverified. Exact upload command and observations: [first-flash evidence](evidence/first-flash.md).

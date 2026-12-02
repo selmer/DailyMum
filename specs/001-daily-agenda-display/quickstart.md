@@ -56,8 +56,8 @@ end, pagination, past appointment retention, overflow priority and final chronol
 Check prohibited fields never appear in payload/log fixtures. Confirm no listening service
 or project-created public NAS route is configured.
 
-Use pixel probes for exact dimensions, bit order, non-overlapping color planes and footer
-deadline consistency. Review actual physical layout for clipping/readability and repeat
+Use pixel probes for exact dimensions, bit order and non-overlapping color planes.
+Verify internal deadlines separately. Review actual physical layout for clipping/readability and repeat
 with maximum titles/message length. Image files alone do not prove physical suitability.
 
 Use the [candidate SVG](../../design/agenda-concept-v2.svg) and

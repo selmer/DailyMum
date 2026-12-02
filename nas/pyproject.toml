@@ -9,6 +9,9 @@ description = "Local calendar-to-image prototype for DailyMum"
 requires-python = ">=3.12"
 dependencies = ["Pillow>=11,<13"]
 
+[project.optional-dependencies]
+google-calendar = ["google-auth[requests]>=2,<3"]
+
 [project.scripts]
 dailymum = "dailymum.__main__:main"
 
