@@ -124,6 +124,11 @@ A simple visible greeting confirms that the actual hardware can become the daily
 
 ## Status
 
+2026-12-03: The principal directly observed an image on the installed panel
+after a restart. This confirms visible output after restart. HW-22 tracks
+the exact stored synthetic frame from the earlier storage-to-panel run and
+remains open. The later observation does not identify that frame.
+
 HW-34: With explicit approval, the live Wi-Fi profile and display file ID
 were saved in the installed ESP32's unencrypted NVS. On a controlled restart
 the board loaded that profile, synchronized the clock and accepted the live

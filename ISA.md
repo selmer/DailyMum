@@ -150,6 +150,13 @@ family administration and no claim that a preview proves physical readability.
 
 ## Status
 
+2026-12-03, first live prototype closeout: all 16 NAS Python tests and all
+7 Bun tests passed on the code at `0661909`. The Bun suite used a local
+loopback listener for the two synthetic OAuth callbacks. The integrated
+prototype rests on the recorded Kermit publication and ESP32 recovery evidence.
+See the [iteration closeout](specs/001-daily-agenda-display/tasks.md#first-iteration-closeout)
+for the remaining field acceptance and specification work.
+
 Kermit live publication, ISC-22: The Compose worker published sequences
 1796249702 and 1796250006 304 seconds apart. Each independently downloaded
 288256-byte edition matched its authenticated Drive readback byte for byte.
