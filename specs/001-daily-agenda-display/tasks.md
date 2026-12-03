@@ -23,10 +23,26 @@ and [HW-33/34](../../firmware/ISA.md#status). The principal observed an image on
 the installed panel after a restart. The 16 Python and 7 Bun regression tests
 passed on code at `0661909`. Existing task checkboxes retain their original scope.
 
-| Work still open | Evidence or scope |
+2026-12-03, observations on the installed display: the principal reported that
+the live appointment and message test worked, that the screen retrieved the
+appointments after being plugged in, and that it showed today's messages without
+yesterday's. These observations confirm normal operation and startup with current
+content. They do not measure reconnection after an isolated access-point outage
+or the physical removal time for expired content while the screen is offline.
+
+2026-12-03, iteration closure decision: the principal said, “Wat mij betreft
+kunnen die uitvaltests ook gesloten.” The Wi-Fi-only recovery and timed offline
+message expiry checks are closed for iteration 1 by explicit acceptance waiver.
+The recorded measurements stand. The waiver resolves the iteration blocker and
+leaves the broader formal acceptance criteria and their evidence status intact.
+
+The principal confirmed iteration 1 is complete. Wi-Fi setup for the display
+is assigned to a separate specification that the principal will create for a
+future iteration.
+
+| Work outside the iteration 1 closeout | Evidence or scope |
 |---|---|
-| Wi-Fi recovery after access-point outage | Two reassociations were observed. The third trial produced no reassociation in the observation window. Full screen recovery after AP outages remains open under HW-32 and T027. |
-| Live content acceptance | Verify saved agenda and message changes, including cancellation and expiry, on the physical screen under T033 and T039. The exact stored synthetic frame observation under HW-22 is separate from the observed restart image. |
+| Formal content acceptance | The principal confirmed the ordinary live path. The broader scenario records under T033 and T039 remain incomplete. The exact stored synthetic frame observation under HW-22 is separate from the observed restart image. |
 | Remaining specification work | The live route uses Europe/Amsterdam. Configurable timezone and maintenance evidence remain under FR-003 and FR-016. |
 | Placement | Formal acceptance, readability in situ and the power and stand checks remain under T042–T043. |
 

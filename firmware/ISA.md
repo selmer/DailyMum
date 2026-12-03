@@ -124,6 +124,11 @@ A simple visible greeting confirms that the actual hardware can become the daily
 
 ## Status
 
+2026-12-03: The principal waived further Wi-Fi-only recovery and timed offline
+message expiry tests for iteration 1. The waiver closes these checks for that
+iteration. HW-32 retains the recorded partial result for formal acceptance.
+See the [iteration closeout](../specs/001-daily-agenda-display/tasks.md#first-iteration-closeout).
+
 2026-12-03: The principal directly observed an image on the installed panel
 after a restart. This confirms visible output after restart. HW-22 tracks
 the exact stored synthetic frame from the earlier storage-to-panel run and
