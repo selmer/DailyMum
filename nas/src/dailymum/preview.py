@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageChops
 WEEKDAYS = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag")
 MONTHS = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december")
 RED = (176, 32, 32)
+CLOCK_FORMAT = "%H:%M"  # current local time on the date line, e.g. 13:52
 
 
 def load_font(size, bold=False):
@@ -57,6 +58,16 @@ def header_layout(weekday):
     left = (800 - prefix_width - gap - weekday_width) / 2
     return [(prefix, left, 100, 42, False),
             (weekday, left + prefix_width + gap, 100, 42, False)]
+
+
+def clock_text(now, zone):
+    """Current local time as zero-padded 24-hour HH:MM in the display zone."""
+    return now.astimezone(zone).strftime(CLOCK_FORMAT)
+
+
+def date_line(day, now):
+    """Date followed by the current local time, e.g. "1 december 2026, 13:52"."""
+    return f"{day.date.day} {MONTHS[day.date.month - 1]} {day.date.year}, {clock_text(now, day.zone)}"
 
 
 def local_time(value, zone):
@@ -170,7 +181,7 @@ def render(day, now):
 
     for wording, x, baseline, size, bold in header_layout(WEEKDAYS[day.date.weekday()]):
         text(x, baseline, wording, size, bold)
-    text(400, 159, f"{day.date.day} {MONTHS[day.date.month - 1]} {day.date.year}", 36, align="center")
+    text(400, 159, date_line(day, now), 36, align="center")
     draw.line((28, 193, 772, 193), fill=RED, width=2)
     text(32, 240, "Vandaag", 28, True, color=RED)
     if overflow:
@@ -201,7 +212,8 @@ def render(day, now):
     report = {"width": 800, "height": 480, "shown_appointments": len(chosen),
               "overflow": overflow, "repaired_end_times": day.repaired_ends,
               "message_fallback": message_fallback, "appointment_fallbacks": appointment_fallbacks,
-              "valid_until": valid_until.isoformat(), "verification": "offline-preview-only"}
+              "valid_until": valid_until.isoformat(), "clock": clock_text(now, day.zone),
+              "verification": "offline-preview-only"}
     palette = Image.new("P", image.size, 0)
     palette.putpalette([255, 255, 255, 0, 0, 0, *RED] + [0] * 759)
     ink_mask = image.convert("L").point(lambda value: 255 if value < 128 else 0)
