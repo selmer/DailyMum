@@ -1,0 +1,12 @@
+{
+  "timeZone": "Europe/Amsterdam",
+  "items": [
+    { "id": "coffee", "summary": "Samen koffie drinken", "start": { "dateTime": "2026-12-01T10:30:00+01:00" }, "end": { "dateTime": "2026-12-01T11:00:00+01:00" } },
+    { "id": "visit", "summary": "Je dochter komt op bezoek", "start": { "dateTime": "2026-12-01T14:00:00+01:00" }, "end": { "dateTime": "2026-12-01T15:00:00+01:00" } },
+    { "id": "dinner", "summary": "Avondeten", "start": { "dateTime": "2026-12-01T18:00:00+01:00" }, "end": { "dateTime": "2026-12-01T19:00:00+01:00" } },
+    { "id": "message", "summary": "Bericht: Papa is boodschappen doen.", "start": { "dateTime": "2026-12-01T09:00:00+01:00" }, "end": { "dateTime": "2026-12-01T10:30:00+01:00" } }
+  ],
+  "wrappedTitle": "Samen koffie drinken bij Anne in de tuin",
+  "competingTitle": "Jaarlijkse controle bij de tandarts",
+  "overwideWord": "Arbeidsongeschiktheidsverzekeringsmaatschappij"
+}

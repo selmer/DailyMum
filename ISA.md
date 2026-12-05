@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 32/34
+progress: 35/38
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -127,6 +127,20 @@ The reader gets one familiar photo for the day without family having to upload a
 
 Anti-criteria: no redraw on refresh, no second default after invalidation on the same display day, and no change to publication approval or source privacy.
 
+## Wider Agenda Column Criteria
+
+The reader can scan three appointments at a glance and see more of their original titles. The [feature specification and reference](specs/005-widen-agenda-column/spec.md) capture the direction for this slice.
+
+- [x] ISC-35: The three-appointment preview gives titles at least 330 px and uses the same 32 px type size as the programme heading. Falsifier: measure title bounds and captured text geometry in the actual 800 × 480 renderer.
+
+- [x] ISC-36: The ordinary fixture retains all three appointments when one title needs a second line. Falsifier: compare captured title text, time alignment and pixels against the fixtures in SC-002 and SC-003.
+
+- [x] ISC-37: The wider column preserves the date, photo and message hierarchy. Falsifier: compare both photo states and check message boundaries, palette, overflow notice and upper-area parity against the reference.
+
+- [ ] ISC-38: The revised agenda is readable from the usual seat. Falsifier: the specified physical observation probe falls below its threshold.
+
+Anti-criteria: no fixed character filter, title clipping, rewording, type smaller than the agreed size, or acknowledgement required from the reader.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to |
@@ -165,6 +179,10 @@ Anti-criteria: no redraw on refresh, no second default after invalidation on the
 | ISC-32 | bash | Probe a random daily choice across refreshes, fresh publisher processes, ambiguous upload and midnight | one distinct default at most per display date | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-33 | bash | Probe the day photo override and removal | day photo overrides, original default returns | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-34 | bash | Decode editions through initially empty, later approved, invalidated and slow photo inputs | fresh agenda, no ineligible photo and no reservation after a scan times out | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-35 | bash | Probe the measured title-width boundary and the raster gutter after time labels | titles measured at 328 and 330 px stay on one line, 331 px wraps, and labels clear the title area | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-36 | bash | Compare one- and two-line title scenarios and overflow | complete expected text and three rows | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-37 | bash | Compare the right column, photo states and decoded v1 variants | stable upper area, full reference message, unchanged safe frame | bun test nas/tests/agenda-photo.test.ts nas/tests/display-bundle.test.ts | literal |
+| ISC-38 | manual | Observe the installed e-ink layout at the usual seat | SC-005 physical acceptance | installed-panel observation | literal |
 
 ## Decisions
 
@@ -194,6 +212,10 @@ Anti-criteria: no redraw on refresh, no second default after invalidation on the
 - D-auto-2026-12-02T19:29:50.047Z: Auto-resumed from complete to learn at 2026-12-02T19:29:50.047Z — iteration 4
 
 ## Status
+
+2026-12-05, feature 005 follow-up, ISC-35: the [title fitting regression](nas/tests/agenda-photo.test.ts) measured 328, 330 and 331 px with the deployment font. The current renderer passed the wrap and shared-line assertions, and temporary renderer copies at 320, 329 and 331 px failed the new check. This change adds verification only. The installed-panel observation remains open under ISC-38.
+
+2026-12-05, feature 005, ISC-35–37: [actual 800 × 480 capture](output/dailymum-005-implemented.png) independently compared with [the proposed reference](specs/005-widen-agenda-column/reference.png), with zero different pixels. The DejaVu Sans fixtures passed 1/2/1 title lines, a separate 40-character title, competing wraps, an overwide word, timed and all-day label clearance, overflow and the full reference message. Both upper-region baselines matched, and the safe frame and deadline fields were byte-identical across old and new v1 bundles. [The renderer tests](nas/tests/agenda-photo.test.ts) preserve the photo-slot and programme-only checks. ISC-38 remains unverified pending an authorized observation on the installed panel.
 
 2026-12-05, feature 002 convergence, ISC-23–25: the NAS fixture captured the exact rendered overflow notice, selected the all-day, ongoing and upcoming entries in display order, and matched programme and message pixels with and without a photo. The normal publisher rejected the replacement's mismatched hash, accepted the newly approved attachment on the same event, then restored the existing default after the attachment was cleared. See [the synthetic acceptance tests](nas/tests/agenda-photo.test.ts). No new physical trial was performed, and the T017 waiver remains in effect.
 

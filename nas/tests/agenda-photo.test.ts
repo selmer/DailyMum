@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildFixtureBundle } from "../display-bundle";
-import { renderAgenda, photoPixels } from "../agenda-layout";
+import { magick, renderAgenda, photoPixels } from "../agenda-layout";
 import { choosePhoto, readApprovedPhoto } from "../photo-intake";
 import { publicationSnapshot } from "../calendar-publication";
 import { calendarScope, driveScope, photoReaderScope } from "../calendar-setup";
@@ -12,6 +12,7 @@ import { configFrom, workerAction } from "../publisher";
 
 const fixtures = join(import.meta.dir, "../../tests/fixtures/agenda-photo");
 const fixture = await Bun.file(join(fixtures, "appointments.json")).json();
+const wider = await Bun.file(join(fixtures, "wider-agenda.json")).json();
 const message = fixture.items.at(-1);
 const now = "2026-12-01T10:00:00+01:00";
 const bounds = [Date.parse("2026-12-01T00:00:00+01:00"), Date.parse("2026-12-02T00:00:00+01:00")] as const;
@@ -65,17 +66,31 @@ async function publishInFreshProcess(path: string, instant: string, fetcher: typ
   }
 }
 
+function renderWithLayout(items: Parameters<typeof renderAgenda>[0]["items"], pixels?: Uint8Array) {
+  const capture = spyOn(Bun, "spawnSync");
+  try {
+    const render = renderAgenda({ items }, Date.parse(now), bounds, pixels);
+    const layouts = capture.mock.calls.flatMap(([, options]) => {
+      const stdin = options?.stdin;
+      if (!Buffer.isBuffer(stdin)) return [];
+      const svg = stdin.toString();
+      return svg.startsWith("<svg") ? [svg] : [];
+    });
+    expect(layouts).not.toHaveLength(0);
+    return { ...render, svg: layouts.at(-1)! };
+  } finally { capture.mockRestore(); }
+}
+
+function agendaTitles(svg: string) {
+  return [...svg.matchAll(/<text x="132" y="\d+" font-size="32"[^>]*>([^<]+)<\/text>/g)].map(([, title]) => title);
+}
+
 test("agenda capacity, stable regions, and both photo orientations", async () => {
   for (const count of [0, 2, 3, 4]) {
     const result = renderAgenda({ items: [...fixture.items.slice(0, count), message] }, Date.parse(now), bounds);
     expect(result.shown).toBe(Math.min(3, count));
     expect(result.overflow).toBe(Math.max(0, count - 3));
     expect(result.titleFallbacks).toBe(0);
-    if (count) {
-      for (let y = 292; y < 320; y++) {
-        for (let x = 136; x < 142; x++) expect(result.normal[(y * 800 + x) * 4]).toBe(255);
-      }
-    }
   }
   for (const name of ["portrait.png", "landscape.png"]) {
     const bytes = await Bun.file(join(fixtures, name)).bytes();
@@ -86,40 +101,95 @@ test("agenda capacity, stable regions, and both photo orientations", async () =>
   expect(() => photoPixels(invalid)).toThrow();
 });
 
-test("overflow keeps the all-day, ongoing and upcoming appointments in order beside the message", () => {
+test("the wider column fits the reference titles and preserves the shared word-wrap budget", () => {
+  const [coffee, visit, dinner] = wider.items;
+  const reference = renderWithLayout(wider.items);
+  expect(reference.shown).toBe(3);
+  expect(reference.titleFallbacks).toBe(0);
+  expect(reference.svg).toMatch(/font-size="32"[^>]*>Vandaag:<\/text>/);
+  expect(agendaTitles(reference.svg)).toEqual(["Samen koffie drinken", "Je dochter komt op", "bezoek", "Avondeten"]);
+  const long = { ...visit, summary: wider.wrappedTitle };
+  const wrapped = agendaTitles(renderWithLayout([coffee, long, dinner]).svg);
+  expect(wrapped).toHaveLength(4);
+  expect(wrapped.slice(1, 3).join(" ")).toBe(wider.wrappedTitle);
+  const competing = renderWithLayout([coffee, long, { ...dinner, summary: wider.competingTitle }]);
+  expect(competing.titleFallbacks).toBe(1);
+  expect(agendaTitles(competing.svg)).toEqual([...wrapped.slice(0, 3), "Titel te lang"]);
+  const overwide = renderWithLayout([{ ...coffee, summary: wider.overwideWord }, long, dinner]);
+  expect(overwide.titleFallbacks).toBe(1);
+  expect(agendaTitles(overwide.svg)).toEqual(["Titel te lang", ...wrapped.slice(1)]);
+});
+
+test("the NAS title column wraps at the 330 px fitting boundary", () => {
+  const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+  const priorFont = process.env.DAILYMUM_FONT;
+  const [coffee, visit, dinner] = wider.items;
+  const long = { ...visit, summary: wider.wrappedTitle };
+  const cases = [
+    { title: "Samen koffie drinken!!!", width: 328, lines: ["Samen koffie drinken!!!"] },
+    { title: "Samen koffie drinken :)", width: 330, lines: ["Samen koffie drinken :)"] },
+    { title: "Samen thee drinken nu", width: 331, lines: ["Samen thee drinken", "nu"] },
+  ];
+  process.env.DAILYMUM_FONT = font;
+  try {
+    for (const { title, width, lines } of cases) {
+      const measured = magick(["-font", font, "-pointsize", "32", `label: ${title}`, "-format", "%w", "info:"]);
+      expect(Number(measured.toString())).toBe(width);
+      const agenda = renderWithLayout([{ ...coffee, summary: title }, long, dinner]);
+      const titles = agendaTitles(agenda.svg);
+      expect(titles.slice(0, lines.length)).toEqual(lines);
+      expect(titles.slice(lines.length, -1).join(" ")).toBe(lines.length === 1 ? wider.wrappedTitle : "Titel te lang");
+      expect(titles.at(-1)).toBe(dinner.summary);
+      expect(agenda.shown).toBe(3);
+    }
+  } finally {
+    if (priorFont === undefined) delete process.env.DAILYMUM_FONT;
+    else process.env.DAILYMUM_FONT = priorFont;
+  }
+});
+
+test("overflow keeps the all-day, ongoing and upcoming appointments with a wrapped title", () => {
   const timed = (summary: string, start: string, end: string) => ({
     summary, start: { dateTime: `2026-12-01T${start}:00+01:00` }, end: { dateTime: `2026-12-01T${end}:00+01:00` },
   });
   const allDay = { summary: "Vrij", start: { date: "2026-12-01" }, end: { date: "2026-12-02" } };
-  const ongoing = timed("Koffie", "09:30", "10:30");
+  const ongoing = timed(wider.wrappedTitle, "09:30", "10:30");
   const upcoming = timed("Lunch", "12:00", "13:00");
   const finished = timed("Ontbijt", "08:00", "09:00");
-  const note = timed("Bericht: Tot straks", "08:00", "11:00");
+  const note = wider.items[3];
   const input = { items: [upcoming, finished, ongoing, allDay, note] };
   const image = photoPixels(photo("140x80"));
-  const capture = spyOn(Bun, "spawnSync");
-  try {
-    const plain = renderAgenda(input, Date.parse(now), bounds);
-    const illustrated = renderAgenda(input, Date.parse(now), bounds, image);
-    const layouts = capture.mock.calls.flatMap(([, options]) => {
-      const stdin = options?.stdin;
-      if (!Buffer.isBuffer(stdin)) return [];
-      const svg = stdin.toString();
-      return svg.startsWith("<svg") && svg.includes("Tot straks") ? [svg] : [];
-    });
-    expect(layouts).toHaveLength(2);
-    expect(layouts[1]).toBe(layouts[0]);
-    const svg = layouts[0];
-    expect([...svg.matchAll(/<text x="142" y="\d+" font-size="36"[^>]*>([^<]+)<\/text>/g)].map(([, title]) => title))
-      .toEqual(["Vrij", "Koffie", "Lunch"]);
-    expect(svg).toContain(">Meer afspraken vandaag</text>");
-    expect(svg).toMatch(/<text x="475" y="335" font-size="36"[^>]*>Tot straks<\/text>/);
-    expect(svg).not.toContain("Ontbijt");
-    const programmeStart = 221 * 800 * 4;
-    expect(illustrated.normal.subarray(programmeStart)).toEqual(plain.normal.subarray(programmeStart));
-    expect(illustrated.programme.subarray(programmeStart)).toEqual(plain.programme.subarray(programmeStart));
-    expect(illustrated.normal.subarray(0, programmeStart)).not.toEqual(plain.normal.subarray(0, programmeStart));
-  } finally { capture.mockRestore(); }
+  const plain = renderWithLayout(input.items);
+  const illustrated = renderWithLayout(input.items, image);
+  expect(illustrated.svg).toBe(plain.svg);
+  const titles = agendaTitles(plain.svg);
+  expect([titles[0], titles.slice(1, 3).join(" "), titles[3]]).toEqual(["Vrij", wider.wrappedTitle, "Lunch"]);
+  expect(plain.svg).toContain(">Meer afspraken vandaag</text>");
+  expect(plain.svg).not.toContain("Ontbijt");
+  const labels = [...plain.svg.matchAll(/<text x="27" y="(319|360|442)"[^>]*>([^<]+)<\/text>/g)];
+  expect(labels.map(([, y, label]) => [Number(y), label])).toEqual([[319, "Hele dag"], [360, "09:30"], [442, "12:00"]]);
+  for (const [, y] of labels) {
+    for (let row = Number(y) - 32; row < Number(y) + 8; row++) {
+      const gutter = plain.normal.subarray((row * 800 + 130) * 4, (row * 800 + 132) * 4);
+      if (gutter.some(channel => channel !== 255)) throw new Error(`Time label overlaps title gutter at row ${row}`);
+    }
+  }
+  const messageLines = [...plain.svg.matchAll(/<text x="505" y="\d+" font-size="36"[^>]*>([^<]+)<\/text>/g)].map(([, line]) => line);
+  expect(messageLines).toEqual(["Papa is", "boodschappen", "doen."]);
+  expect(illustrated.normal).not.toEqual(plain.normal);
+  for (const variant of ["normal", "programme"] as const) {
+    for (let y = 0; y < 480; y++) {
+      const start = y * 800 * 4;
+      const end = start + 800 * 4;
+      const inPhoto = y >= 20 && y < 204;
+      const left = inPhoto ? start + 508 * 4 : end;
+      const right = inPhoto ? start + 782 * 4 : end;
+      if (!Buffer.from(illustrated[variant].subarray(start, left)).equals(plain[variant].subarray(start, left)) ||
+          !Buffer.from(illustrated[variant].subarray(right, end)).equals(plain[variant].subarray(right, end))) {
+        throw new Error(`Photo changed pixels outside its slot in the ${variant} frame at row ${y}`);
+      }
+    }
+  }
 });
 
 test("photo edition preserves v1 and clears only the message region", async () => {
@@ -142,10 +212,14 @@ test("photo edition preserves v1 and clears only the message region", async () =
     const [normal, programme] = frames;
     let changes = 0;
     for (let i = 0; i < normal.length; i++) {
-      if (normal[i] === programme[i]) continue;
+      const difference = normal[i] ^ programme[i];
+      if (difference === 0) continue;
       const offset = i % 48000;
-      if (Math.floor(offset / 100) < 225 || offset % 100 < 56) throw new Error("Changed pixels outside message column");
-      changes++;
+      for (let bit = 0; bit < 8; bit++) {
+        if (!(difference & (0x80 >> bit))) continue;
+        if (Math.floor(offset / 100) < 232 || offset % 100 * 8 + bit <= 475) throw new Error("Changed pixels outside message column");
+        changes++;
+      }
     }
     expect(changes).toBeGreaterThan(0);
     const photoInk = (frame: Buffer) => {

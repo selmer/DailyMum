@@ -132,33 +132,36 @@ export function renderAgenda(source: { items: CalendarItem[] }, now: number, [st
     `<text x="${x}" y="${y}" font-size="${size}" font-weight="${bold ? 700 : 400}" fill="${color}">${xml(value)}</text>`;
   const weekday = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, weekday: "long" }).format(now).toUpperCase();
   const date = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, dateStyle: "long" }).format(now);
+  const headingSize = 32;
+  const dividerX = 475;
   const base = [text(35, 57, "Vandaag is het", 36, true), text(35, 134, weekday, 65, true, red), text(35, 187, date, 40),
-    `<path d="M22 221H778 M445 231V462" fill="none" stroke="${red}" stroke-width="3"/>`,
+    `<path d="M22 221H778 M${dividerX} 231V462" fill="none" stroke="${red}" stroke-width="3"/>`,
     `<path d="M29 253h32v29H29z M29 261h32 M36 248v9 M54 248v9" fill="none" stroke="${red}" stroke-width="4" stroke-linecap="round"/>`,
-    text(75, 280, "Vandaag:", 32, true)];
+    text(75, 280, "Vandaag:", headingSize, true)];
   if (!selected.length) base.push(text(27, 331, "Vandaag geen afspraken", 30));
   if (overflow) base.push(text(27, 473, "Meer afspraken vandaag", 20));
   let baseline = 319;
   let extra = 1;
   let titleFallbacks = 0;
-  const titleX = 142;
+  const titleX = 132;
+  const titleWidth = dividerX - 13 - titleX;
   for (const entry of selected) {
     base.push(text(27, baseline, entry.allDay ? "Hele dag" : clock.format(entry.start), entry.allDay ? 24 : 34, true));
-    const fitted = fit(entry.title, 36, 432 - titleX, 1 + extra);
+    const fitted = fit(entry.title, headingSize, titleWidth, 1 + extra);
     const title = fitted ?? ["Titel te lang"];
     if (!fitted) titleFallbacks++;
     extra -= title.length - 1;
     for (const line of title) {
-      base.push(text(titleX, baseline, line, 36));
+      base.push(text(titleX, baseline, line, headingSize));
       baseline += 41;
     }
   }
   const messageItems: string[] = [];
   if (message) {
-    messageItems.push(`<path d="M463 267c0-10 8-17 20-17s20 7 20 17-8 17-20 17h-7l-10 6 3-10c-4-3-6-8-6-13z" fill="none" stroke="${red}" stroke-width="4"/>`,
-      text(514, 280, "Bericht:", 32, true), `<rect x="462" y="302" width="315" height="154" rx="12" fill="none" stroke="${red}" stroke-width="2"/>`);
-    const lines = fit(message.title, 36, 290, 4) ?? ["Er staat een", "lang bericht", "in de agenda"];
-    lines.forEach((line, index) => messageItems.push(text(475, 335 + 37 * index, line, 36)));
+    messageItems.push(`<path d="M493 267c0-10 8-17 20-17s20 7 20 17-8 17-20 17h-7l-10 6 3-10c-4-3-6-8-6-13z" fill="none" stroke="${red}" stroke-width="4"/>`,
+      text(544, 280, "Bericht:", headingSize, true), `<rect x="492" y="302" width="285" height="154" rx="12" fill="none" stroke="${red}" stroke-width="2"/>`);
+    const lines = fit(message.title, 36, 260, 4) ?? ["Er staat een", "lang bericht", "in de agenda"];
+    lines.forEach((line, index) => messageItems.push(text(505, 335 + 37 * index, line, 36)));
   }
   function pixels(items: string[]) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480"><rect width="800" height="480" fill="white"/><g font-family="${xml(family)}">${base.join("")}${items.join("")}</g></svg>`;
