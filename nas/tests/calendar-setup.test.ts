@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { driveScope, setupCalendar, setupDrive } from "../calendar-setup";
+import { driveScope, photoReaderScope, setupCalendar, setupDrive, setupPhotoReader } from "../calendar-setup";
 
 const calendarScope = "https://www.googleapis.com/auth/calendar.events.readonly";
 
 test.each([
   { name: "Calendar", scope: calendarScope, setupGrant: setupCalendar },
   { name: "Drive", scope: driveScope, setupGrant: setupDrive },
+  { name: "photo reader", scope: photoReaderScope, setupGrant: setupPhotoReader },
 ])("Desktop consent saves a private grant for $name only", async ({ scope, setupGrant }) => {
   const directory = await mkdtemp(join(tmpdir(), "dailymum-oauth-test-"));
   try {

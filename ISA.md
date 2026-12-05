@@ -1,6 +1,6 @@
 ---
-phase: learn
-progress: 22/22
+phase: climbing
+progress: 29/30
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -94,6 +94,21 @@ family administration and no claim that a preview proves physical readability.
 - No silent semantic shortening, external text service or family correction workflow.
 - Existing hardware feasibility gates stay unverified; preview cannot close them.
 
+## Iteration 2 Criteria
+
+Direction confirmed 2026-12-04 against the [specification and selected reference](specs/002-expand-agenda-photo/spec.md#visual-reference). The build uses the reviewed specification and the principal's approval to resume.
+
+- [x] ISC-23: The iteration 2 render fits three ordinary appointments beside an optional message. Probe: compare the local reference preview with pixel fixtures at 800 × 480.
+- [x] ISC-24: An eligible day photo overrides the eligible default. Probe: synthetic publisher sequence day, default, none.
+- [x] ISC-25: Published photo pixels require approval bound to the exact source bytes and destination. Probe: mismatch and failed-read fixtures.
+- [x] ISC-26: The new variant uses the existing v1 display envelope. Probe: header, planes, hashes and expired-message region regression checks.
+- [ ] ISC-27: The intended reader can read the new layout at the usual seat. Probe: physical panel acceptance under SC-001.
+- [x] ISC-28: The saved display profile receives the new agenda layout through the ordinary Kermit route, with no photo intake configured. Probe: restore the stock app, verify a matching old-route refresh, then match the new publisher's Drive frame to a completed panel refresh and verify consecutive scheduled publications.
+- [x] ISC-29: The ordinary publisher has dedicated private day and default intake folders with read-only access for the designated account. Probe: verify exact folder ACLs, the reader grant from Kermit, an empty approval list, and successive verified publications on the existing output.
+- [x] ISC-30: The root GitHub README lets a family member add an appointment, a timed message, a day photo and a default photo, and explains how to clear each photo. Probe: trace each instruction against the current renderer, Calendar projection and photo policy, and verify the Markdown renders with working public and repository links and no private identifiers.
+
+Iteration 2 anti-criteria: no public source-photo permissions, no source metadata in the output, no unverified physical acceptance, and no new firmware format.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to |
@@ -120,6 +135,14 @@ family administration and no claim that a preview proves physical readability.
 | ISC-20 | bash | Limit publication snapshot | only allowed fields from eligible events | bun test nas/tests/calendar-publication.test.ts | literal |
 | ISC-21 | bash | Keep synthetic and calendar destinations distinct | zero uploads when target marker differs | bun test nas/tests/publisher.test.ts | literal |
 | ISC-22 | bash | Keep the approved live edition refreshed | two increasing verified sequences from one Kermit service | Compose logs and live Drive readback | literal |
+| ISC-23 | bash | Validate the iteration 2 geometry | fixture fit and locally viewed pixels | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-24 | bash | Select the eligible photo | day → default → none | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-25 | bash | Enforce asset and destination approval | no unauthorized photo pixels | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-26 | bash | Preserve v1 and message expiry | exact envelope and region checks | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-27 | manual | Observe the installed e-ink layout | SC-001 physical pass | physical panel and reader evidence | literal |
+| ISC-28 | bash | Restore the saved route and verify the layout rollout | old and new digest-matched panel refreshes and consecutive verified publications | ESP32 serial, exact Drive readback, and Compose logs | literal |
+| ISC-29 | bash | Connect the private production photo intake | both folders readable without edit rights and successive verified publications with no unapproved image | Drive ACL readback, Kermit config and worker logs | literal |
+| ISC-30 | bash | Check the family README against the active workflows | all four inputs, both photo removals, public viewing boundary and working links | Markdown render and source trace | literal |
 
 ## Decisions
 
@@ -149,6 +172,20 @@ family administration and no claim that a preview proves physical readability.
 - D-auto-2026-12-02T19:29:50.047Z: Auto-resumed from complete to learn at 2026-12-02T19:29:50.047Z — iteration 4
 
 ## Status
+
+2026-12-05, ISC-30: the family README rendered as Markdown. Its appointment, message and photo instructions matched the production source rules. The two public Google links and the repository link were checked, and the README contains no private identifiers. See [the README](README.md).
+
+2026-12-05, ISC-25: the first explicitly approved default photo matched the published photo-region pixels and the ESP32 completed the corresponding refresh. The source remained private. See the [first-photo evidence](specs/002-expand-agenda-photo/evidence/photo-intake.md#2026-12-05-first-approved-default-photo).
+
+2026-12-05, ISC-29: both production intake folders passed Drive ACL inspection and the Kermit reader capability probe. Before the first photo approval, Kermit published two increasing sequences on the existing destination 303 seconds apart, with the same verified photo-free raster. See the [production intake evidence](specs/002-expand-agenda-photo/evidence/photo-intake.md#2026-12-05-production-intake).
+
+2026-12-05, ISC-28: the original app returned to the saved route, then the new Kermit layout reached a digest-matched normal refresh. Kermit published two increasing sequences on the same Drive output, 303 seconds apart, and the ESP32 accepted the unchanged raster on retry. Photo intake remains off. See the [ordinary-route rollout](specs/002-expand-agenda-photo/evidence/panel-photo.md#2026-12-05-ordinary-route-rollout).
+
+2026-12-04, iteration 2 display trial: the ESP32 matched Drive readback across the day, default and no-photo editions, removed the expired message without changing the photo, skipped unchanged rasters and completed safe fallback before a shortened fixture day ended. The producer's Amsterdam midnight limit passed a separate fixture check. ISC-27 retains its unmeasured physical reader criterion. See [live photo trial evidence](specs/002-expand-agenda-photo/evidence/panel-photo.md#live-photo-trial-criteria).
+
+2026-12-04, iteration 2 Drive trial: the dedicated OAuth reader retrieved both private synthetic intake images, with byte checks and denied outside access and writes. A read of the exact Calendar fixture confirmed its image attachment and DailyMum selected it. The resulting synthetic bundle matched the private Drive output checksum. Device retrieval remains unverified. See [Drive trial evidence](specs/002-expand-agenda-photo/evidence/photo-intake.md).
+
+2026-12-04, iteration 2: ISC-23–26 passed local visual and synthetic publisher checks in `nas/tests/agenda-photo.test.ts`. The canonical v1 byte layout is unchanged. Actual private Google access and ISC-27 remain unverified. See [layout evidence](specs/002-expand-agenda-photo/evidence/layout.md) and [photo workflow evidence](specs/002-expand-agenda-photo/evidence/photo-workflow.md).
 
 2026-12-03, first live prototype closeout: all 16 NAS Python tests and all
 7 Bun tests passed on the code at `0661909`. The Bun suite used a local

@@ -4,6 +4,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 export const calendarScope = "https://www.googleapis.com/auth/calendar.events.readonly";
 export const driveScope = "https://www.googleapis.com/auth/drive.file";
+export const photoReaderScope = "https://www.googleapis.com/auth/drive.readonly";
 const tokenEndpoint = "https://oauth2.googleapis.com/token";
 const callbackPath = "/calendar-oauth";
 
@@ -23,6 +24,15 @@ export async function setupDrive(
   exchange: typeof fetch = fetch,
 ) {
   return setupGrant(driveScope, clientPath, tokenPath, show, exchange);
+}
+
+export async function setupPhotoReader(
+  clientPath: string,
+  tokenPath: string,
+  show: (url: URL) => void,
+  exchange: typeof fetch = fetch,
+) {
+  return setupGrant(photoReaderScope, clientPath, tokenPath, show, exchange);
 }
 
 async function setupGrant(scope: string, clientPath: string, tokenPath: string, show: (url: URL) => void, exchange: typeof fetch) {
@@ -122,16 +132,16 @@ async function setupGrant(scope: string, clientPath: string, tokenPath: string, 
 
 if (import.meta.main) {
   const args = Bun.argv.slice(2);
-  const drive = args[0] === "--drive";
-  if (drive) args.shift();
-  if (args.length !== 2) {
-    console.error("Usage: bun nas/calendar-setup.ts [--drive] DESKTOP_CLIENT_JSON PRIVATE_TOKEN_JSON");
+  const mode = args[0]?.startsWith("--") ? args.shift() : undefined;
+  if (args.length !== 2 || (mode !== undefined && !["--drive", "--photo-reader"].includes(mode))) {
+    console.error("Usage: bun nas/calendar-setup.ts [--drive|--photo-reader] DESKTOP_CLIENT_JSON PRIVATE_TOKEN_JSON");
     process.exitCode = 2;
   } else {
     try {
-      const setup = drive ? setupDrive : setupCalendar;
+      const setup = mode === "--drive" ? setupDrive : mode === "--photo-reader" ? setupPhotoReader : setupCalendar;
       await setup(args[0], args[1], url => console.log(`Open on this computer:\n${url.href}`));
-      console.log(drive ? "App-file Google Drive token saved." : "Read-only Google Calendar token saved.");
+      console.log(mode === "--drive" ? "App-file Google Drive token saved." :
+        mode === "--photo-reader" ? "Read-only photo reader token saved." : "Read-only Google Calendar token saved.");
     } catch (error) {
       if (error instanceof Error && !('code' in error) && !['SyntaxError', 'TypeError'].includes(error.name)) {
         console.error(error.message);

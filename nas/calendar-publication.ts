@@ -1,6 +1,6 @@
 import { calendarScope } from "./calendar-setup";
 import { displayDayBounds } from "./display-bundle";
-import { refreshAccessToken } from "./drive-publisher";
+import { fileIdPattern, refreshAccessToken } from "./drive-publisher";
 
 const zone = "Europe/Amsterdam";
 const calendarPattern = /^[A-Za-z0-9._-]+@group\.calendar\.google\.com$/;
@@ -28,18 +28,23 @@ function timing(value: unknown) {
   return undefined;
 }
 
-export async function publicationSnapshot(calendar: string, token: string, now: Date, fetcher: typeof fetch = fetch) {
+export async function publicationSnapshot(calendar: string, token: string, now: Date, fetcher: typeof fetch = fetch, includePhoto = false) {
   const id = publicationCalendarId(calendar);
   const bearer = await refreshAccessToken(token, calendarScope, fetcher);
   const [start, end] = displayDayBounds(Math.floor(now.getTime() / 1000));
+  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, dateStyle: "short" });
+  const localStart = date.format(start * 1000);
+  const localEnd = date.format(end * 1000);
   const url = new URL("https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(id) + "/events");
   url.search = new URLSearchParams({
     timeZone: zone, singleEvents: "true", showDeleted: "false",
     timeMin: new Date(start * 1000).toISOString(), timeMax: new Date(end * 1000).toISOString(),
-    fields: "nextPageToken,accessRole,items(id,summary,status,visibility,start(date,dateTime),end(date,dateTime),endTimeUnspecified)",
+    fields: "nextPageToken,accessRole,items(id,summary,status,visibility,start(date,dateTime),end(date,dateTime),endTimeUnspecified" +
+      (includePhoto ? ",attachments(fileId,mimeType))" : ")"),
   }).toString();
 
   const items = [];
+  const photos: (string | undefined)[] = [];
   const seen = new Set<string>();
   for (let pageNumber = 0; pageNumber < 100; pageNumber++) {
     const response = await fetcher(url, {
@@ -57,6 +62,15 @@ export async function publicationSnapshot(calendar: string, token: string, now: 
       if (event.status === "cancelled" ||
           (event.visibility !== undefined && event.visibility !== "default" && event.visibility !== "public")) continue;
       const start = timing(event.start);
+      if (includePhoto && typeof event.summary === "string" && /^foto:/i.test(event.summary.trim())) {
+        if (start?.date === localStart && timing(event.end)?.date === localEnd && !event.endTimeUnspecified) {
+          const attachment = Array.isArray(event.attachments) && event.attachments.length === 1 ? event.attachments[0] : undefined;
+          const fileId = attachment?.fileId;
+          photos.push(typeof fileId === "string" && fileIdPattern.test(fileId) &&
+            ["image/jpeg", "image/png"].includes(attachment.mimeType) ? fileId : undefined);
+        }
+        continue;
+      }
       if (!start) throw new Error("Publishable event has no start time");
       items.push({
         id: typeof event.id === "string" ? event.id : undefined,
@@ -67,7 +81,7 @@ export async function publicationSnapshot(calendar: string, token: string, now: 
       });
     }
     const next = page.nextPageToken;
-    if (next === undefined) return { timeZone: zone, items };
+    if (next === undefined) return { timeZone: zone, items, ...(photos.length === 1 && photos[0] ? { dayPhoto: photos[0] } : {}) };
     if (typeof next !== "string" || !next || seen.has(next)) throw new Error("Invalid Calendar pagination");
     seen.add(next);
     url.searchParams.set("pageToken", next);

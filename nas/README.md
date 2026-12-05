@@ -169,3 +169,37 @@ existing layout. Free text in a title or message is the text for the display.
 `init-drive` prepares a dedicated file for this source. Before publishing, the
 worker checks the file binding and allows only its owner and an optional
 unlisted reader link. Drive sharing is configured separately after approval.
+
+## Three-appointment layout and optional photos
+
+The TypeScript publisher accepts `"layout": "agenda-photo"` in its private
+configuration. Existing configurations continue to use their existing layout.
+The new layout runs without photos when `photo` is absent. Use the [local
+quickstart](../specs/002-expand-agenda-photo/quickstart.md) for a synthetic bundle
+with the current firmware format.
+
+For live photo intake, first complete the authorized synthetic access probe.
+Use a dedicated Google reader identity with access limited to the two private
+photo folders. The `drive.readonly` OAuth scope covers every file that identity
+can read, so keep its accessible files limited to those folders. For a separately
+authorized Desktop OAuth grant, the local helper accepts `--photo-reader`.
+Keep its token distinct from the Calendar and output writer tokens.
+
+In the private publisher configuration, the optional `photo` object has
+`readerTokenFile` (an absolute private path), `dayFolder`, `defaultFolder`, and
+`approvals`. Each approval contains `id` (source file ID), `hash` (lowercase
+SHA-256 of exactly the approved source bytes), and `destination` (the existing
+display file ID). An authorized operator records this approval explicitly for
+the link-readable rendition. Replace the approval when a source file changes.
+
+Keep one approved default JPEG or PNG in the private default folder. An approved
+image attached to a whole-day `Foto:` item takes priority and must be a direct
+child of the day folder. Remove that item or attachment to restore the default.
+With neither eligible source, the next successful update shows the agenda alone.
+
+After adding, replacing or removing a photo, allow the publisher to generate a
+new edition and the panel to finish its refresh interval. If the photo remains
+the same after the family message expires, that is expected. The programme-only
+edition removes the message while retaining the approved photo and appointments.
+See the [isolated device trial](../specs/002-expand-agenda-photo/evidence/panel-photo.md#live-photo-trial-criteria)
+for the publisher readback and matching ESP32 frame evidence.

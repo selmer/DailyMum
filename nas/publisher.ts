@@ -4,10 +4,12 @@ import { isAbsolute, join, resolve } from "node:path";
 import { buildCalendarBundle, buildFixtureBundle } from "./display-bundle";
 import { publicationCalendarId, publicationSnapshot } from "./calendar-publication";
 import { assertPrivateToken, driveClient, fileIdPattern, type Destination } from "./drive-publisher";
+import { photoConfigFrom, readApprovedPhoto, type PhotoConfig } from "./photo-intake";
 
 type Source = { kind: "synthetic"; variant?: "a" | "b" } | { kind: "calendar"; calendar: string; tokenFile: string };
 type Disclosure = { calendarId: string; fields: string[]; audience: string };
-type Config = { stateDir: string; source: Source; driveTokenFile?: string; intervalSeconds: number; disclosure?: Disclosure };
+type Config = { stateDir: string; source: Source; driveTokenFile?: string; intervalSeconds: number; disclosure?: Disclosure;
+  layout?: "agenda-photo"; photo?: PhotoConfig };
 type State = { sequence: string; driveFile?: string; driveReady?: boolean; calendarBinding?: string };
 type Action = "preview" | "init-drive" | "publish" | "watch";
 const displayFields = ["times", "titles", "messages"];
@@ -23,7 +25,13 @@ export function configFrom(value: unknown): Config {
       typeof c.source.calendar !== "string" || !c.source.calendar ||
       typeof c.source.tokenFile !== "string" || !isAbsolute(c.source.tokenFile))) throw new Error("Invalid source configuration");
   if (c.driveTokenFile !== undefined && (typeof c.driveTokenFile !== "string" || !isAbsolute(c.driveTokenFile))) throw new Error("Invalid Drive token path");
-  return { stateDir: c.stateDir, source: c.source, driveTokenFile: c.driveTokenFile, intervalSeconds, disclosure: c.disclosure };
+  if (c.layout !== undefined && c.layout !== "agenda-photo") throw new Error("Invalid display layout");
+  const photo = c.photo === undefined ? undefined : photoConfigFrom(c.photo);
+  if (photo && (c.layout !== "agenda-photo" || c.source.kind !== "calendar" ||
+      photo.readerTokenFile === c.source.tokenFile || photo.readerTokenFile === c.driveTokenFile)) {
+    throw new Error("Photo intake requires the agenda layout, a calendar and a separate reader grant");
+  }
+  return { stateDir: c.stateDir, source: c.source, driveTokenFile: c.driveTokenFile, intervalSeconds, disclosure: c.disclosure, layout: c.layout, photo };
 }
 
 function authorizeAction(config: Config, action: Action) {
@@ -103,6 +111,7 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
   const temporary = await mkdtemp(join(config.stateDir, ".cycle-"));
   try {
     const target = join(temporary, "edition.bundle");
+    const newLayout = config.layout === "agenda-photo";
     if (config.source.kind === "synthetic") {
       const fixture = join(temporary, "fixture.json");
       const at = (minutes: number) => ({ dateTime: new Date(start.getTime() + minutes * 60000).toISOString() });
@@ -112,11 +121,15 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
         { id: "visit", summary: "Proefafspraak DailyMum", start: { date: localDate } },
         { id: "message", summary: `Bericht: ${message}`, start: at(-5), end: at(45) },
       ] }));
-      await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true);
-    } else if (approvedCalendar) {
+      await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true, newLayout ? {} : undefined);
+    } else if (approvedCalendar || newLayout) {
       const fixture = join(temporary, "publication-snapshot.json");
-      await Bun.write(fixture, JSON.stringify(await publicationSnapshot(approvedCalendar, config.source.tokenFile, start, fetcher)));
-      await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true);
+      const { dayPhoto, ...snapshot } = await publicationSnapshot(approvedCalendar ?? config.source.calendar,
+        config.source.tokenFile, start, fetcher, newLayout);
+      const photo = config.photo && approvedCalendar && state.driveFile
+        ? await readApprovedPhoto(config.photo, dayPhoto, state.driveFile, fetcher) : undefined;
+      await Bun.write(fixture, JSON.stringify(snapshot));
+      await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true, newLayout ? { photo: photo?.pixels } : undefined);
     } else {
       await assertPrivateToken(config.source.tokenFile);
       await buildCalendarBundle(config.source.calendar, config.source.tokenFile, start.toISOString(), sequence, target);

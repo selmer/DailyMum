@@ -7,9 +7,12 @@ From the repository root, use the existing Bun, Python/Pillow, fonts and ImageMa
 ```bash
 bun test nas/tests
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=nas/src python3 -m unittest discover -s nas/tests -v
+bun nas/display-bundle.ts tests/fixtures/agenda-photo/appointments.json \
+  2026-12-01T10:00:00+01:00 7 output/agenda-photo.bundle \
+  --agenda-photo tests/fixtures/agenda-photo/landscape.png
 ```
 
-The same commands will run the feature assertions once implemented. To validate the new geometry, render synthetic 0/2/3/4-appointment cases with and without a message and photo. Include a long weekday and date, a two-line appointment title, a portrait and a landscape photo. Check the four regions against the supplied reference, the three ink colors, order, overflow and text fit. Decode both personal-content frames and compare pixels outside the message region. Decode generic-safe and verify it contains no personal content. Check the installed receiver's v1 size, hashes and deadline decisions.
+The Bun suite includes synthetic 0/2/3/4-appointment cases, the two-line title, and portrait and landscape assets. Its bundle checks cover plane hashes, the message region and v1 size. The CLI writes a fixed-time fixture bundle for offline inspection. The installed receiver requires a current, separately authorized fixture edition and physical acceptance.
 
 ## Private Google source probe
 
@@ -25,3 +28,12 @@ With separate approval, use a synthetic Calendar item and two synthetic source f
 | Readability | Compare the four regions with the reference on the 800 × 480 panel and capture SC-001 evidence at the intended viewing distance. Keep publisher, device and physical observation evidence distinct. |
 
 Use the existing [hardware runtime guidance](../../firmware/README.md#combined-network-and-panel-runtime-probe) and [baseline fault checks](../001-daily-agenda-display/quickstart.md#4-expiry-power-and-connection-tests). A locally generated bundle or successful upload is distinct from observed panel acceptance.
+
+For a repeat of the [isolated device trial](evidence/panel-photo.md#live-photo-trial-criteria),
+read the exact synthetic Calendar control item and the two designated Drive
+folders. Bind each source approval to the expected SHA-256 and the separate
+test output. Confirm the full private output readback before serving it to the
+test device. Compare the published sequence and frame digest with its serial
+refresh completion, respecting the panel's minimum spacing. Record a
+publisher-only deadline check at local midnight separately from a real-time
+device check at a shortened fixture deadline.

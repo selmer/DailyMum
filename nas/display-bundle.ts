@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, open, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, open, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { maxPhotoBytes, photoPixels, renderAgenda } from "./agenda-layout";
 
 const width = 800;
 const height = 480;
@@ -69,17 +70,19 @@ function programmeOnly(normal: Buffer) {
   return programme;
 }
 
-export async function buildFixtureBundle(input: string, now: string, sequence: bigint, output: string, liveClock = false) {
+export type AgendaLayoutOptions = { photo?: Uint8Array };
+
+export async function buildFixtureBundle(input: string, now: string, sequence: bigint, output: string, liveClock = false, layout?: AgendaLayoutOptions) {
   const source = await Bun.file(input).json();
   if ((source.timeZone ?? "Europe/Amsterdam") !== "Europe/Amsterdam") throw new Error("Use an Amsterdam display-day fixture");
-  return buildBundle(["--input", resolve(input)], now, sequence, output, liveClock);
+  return buildBundle(["--input", resolve(input)], now, sequence, output, liveClock, layout && { source, photo: layout.photo });
 }
 
 export async function buildCalendarBundle(calendar: string, token: string, now: string, sequence: bigint, output: string) {
   return buildBundle(["--google-calendar", calendar, "--calendar-token-file", resolve(token)], now, sequence, output, true);
 }
 
-async function buildBundle(sourceArgs: string[], now: string, sequence: bigint, output: string, liveClock: boolean) {
+async function buildBundle(sourceArgs: string[], now: string, sequence: bigint, output: string, liveClock: boolean, layout?: { source: Parameters<typeof renderAgenda>[0]; photo?: Uint8Array }) {
   const milliseconds = Date.parse(now);
   if (!Number.isFinite(milliseconds) || milliseconds < 0 || !/(Z|[+-]\d{2}:\d{2})$/i.test(now)) {
     throw new Error("Supply an ISO date/time with an explicit UTC offset");
@@ -88,25 +91,35 @@ async function buildBundle(sourceArgs: string[], now: string, sequence: bigint, 
 
   const temporary = await mkdtemp(join(tmpdir(), "dailymum-bundle-"));
   try {
-    const png = join(temporary, "normal.png");
-    const report = JSON.parse(run([process.env.DAILYMUM_PYTHON || "python3", "-m", "dailymum", ...sourceArgs, "--now", now, "--output", png], {
-      ...process.env, PYTHONPATH: join(repo, "nas/src"),
-    }).toString());
-    const size = run(["magick", "identify", "-format", "%wx%h", png]).toString();
-    if (size !== `${width}x${height}`) throw new Error("The renderer returned an unexpected canvas");
-    const normal = encodePlanes(run(["magick", png, "-depth", "8", "rgba:-"]));
+    const seconds = Math.floor(milliseconds / 1000);
+    const [dayStart, dayEnd] = displayDayBounds(seconds);
+    let normal: Buffer, programme: Buffer, messageEnd: number;
+    if (layout) {
+      const render = renderAgenda(layout.source, milliseconds, [dayStart * 1000, dayEnd * 1000], layout.photo);
+      normal = encodePlanes(render.normal);
+      programme = encodePlanes(render.programme);
+      messageEnd = render.messageEnd ?? dayEnd * 1000;
+    } else {
+      const png = join(temporary, "normal.png");
+      const report = JSON.parse(run([process.env.DAILYMUM_PYTHON || "python3", "-m", "dailymum", ...sourceArgs, "--now", now, "--output", png], {
+        ...process.env, PYTHONPATH: join(repo, "nas/src"),
+      }).toString());
+      const size = run(["magick", "identify", "-format", "%wx%h", png]).toString();
+      if (size !== `${width}x${height}`) throw new Error("The renderer returned an unexpected canvas");
+      normal = encodePlanes(run(["magick", png, "-depth", "8", "rgba:-"]));
+      programme = programmeOnly(normal);
+      messageEnd = Date.parse(report.valid_until);
+    }
     const font = process.env.DAILYMUM_FONT || run(["fc-match", "-f", "%{file}", "Noto Sans"]).toString().trim();
     const safe = encodePlanes(run(["magick", "-size", `${width}x${height}`, "xc:white", "-font", font,
       "-fill", "black", "-gravity", "center", "-pointsize", "42", "-annotate", "+0-30", "Gegevens niet actueel",
       "-pointsize", "36", "-annotate", "+0+30", "Vraag het even aan familie", "-colorspace", "gray", "-threshold", "50%",
       "-alpha", "opaque", "-depth", "8", "rgba:-"]));
-    const frames = [normal, programmeOnly(normal), safe];
+    const frames = [normal, programme, safe];
 
-    const seconds = Math.floor(milliseconds / 1000);
     const issued = liveClock ? Math.floor(Date.now() / 1000) : seconds;
-    const [dayStart, dayEnd] = displayDayBounds(seconds);
     const programmeEnd = Math.min(seconds + 7200, dayEnd);
-    const normalEnd = Math.min(Math.floor(Date.parse(report.valid_until) / 1000), programmeEnd);
+    const normalEnd = Math.min(Math.floor(messageEnd / 1000), programmeEnd);
     if (!Number.isFinite(normalEnd) || normalEnd < seconds) throw new Error("The renderer returned an invalid deadline");
     if (issued < seconds || issued >= programmeEnd) throw new Error("The snapshot is no longer current");
     const header = Buffer.alloc(headerBytes);
@@ -145,13 +158,18 @@ async function buildBundle(sourceArgs: string[], now: string, sequence: bigint, 
 }
 
 if (import.meta.main) {
-  const [input, now, counter, output, ...extra] = Bun.argv.slice(2);
-  if (!input || !now || !counter || !/^\d+$/.test(counter) || !output || extra.length) {
-    console.error("Usage: bun nas/display-bundle.ts FIXTURE_JSON ISO_TIME SEQUENCE OUTPUT");
+  const [input, now, counter, output, flag, photo, ...extra] = Bun.argv.slice(2);
+  if (!input || !now || !counter || !/^\d+$/.test(counter) || !output || extra.length || (flag && flag !== "--agenda-photo")) {
+    console.error("Usage: bun nas/display-bundle.ts FIXTURE_JSON ISO_TIME SEQUENCE OUTPUT [--agenda-photo [PHOTO]]");
     process.exitCode = 2;
   } else {
     try {
-      await buildFixtureBundle(input, now, BigInt(counter), output);
+      if (photo) {
+        const info = await stat(photo);
+        if (!info.isFile() || info.size > maxPhotoBytes) throw new Error("Use a regular photo file within the configured size limit");
+      }
+      const layout = flag ? { photo: photo ? photoPixels(await Bun.file(photo).bytes()) : undefined } : undefined;
+      await buildFixtureBundle(input, now, BigInt(counter), output, false, layout);
       console.log("Wrote a 288256-byte v1 fixture bundle.");
     } catch (error) {
       console.error(error instanceof Error ? error.message : "Could not build the fixture bundle");
