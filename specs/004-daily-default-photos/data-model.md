@@ -3,7 +3,7 @@
 | Entity | Fields and ownership | Validation |
 |---|---|---|
 | Default collection | The existing `PhotoConfig.defaultFolder` Drive ID. The display name is `DailyMum Standaardfoto's`. | Direct parent must match the configured ID. The folder name is family-facing. |
-| Photo approval | Existing `id`, `hash` and `destination` tuple in private publisher configuration. | The active output ID and the downloaded photo's SHA-256 must match a tuple. |
+| Photo approval | File-level `id`, `hash` and `destination`, or folder-level `folder` and `destination` in private publisher configuration. | The output ID must match. File approval requires the downloaded photo's SHA-256. Folder approval requires the configured direct parent and an unchanged Drive version across the download. |
 | Daily default | Optional `dailyDefault` record in existing private `publisher.json`, with `date`, `fileId` and `sha256`. | `date` is a valid display-local Gregorian date in `YYYY-MM-DD` form, `fileId` uses the existing Drive ID format, and `sha256` is 64 lowercase hex characters. The existing state destination and Calendar binding scope the record. |
 | Day photo | Existing optional Calendar snapshot attachment ID for that display date. | The current day-photo restrictions and approval checks apply. No daily-default state is recorded for it. |
 

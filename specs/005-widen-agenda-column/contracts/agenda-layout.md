@@ -1,14 +1,14 @@
 # Contract: Agenda Layout and Display Edition
 
-Pixel positions are measured in the existing 800 × 480 coordinate system. Coordinates identify the proposed reference geometry.
+Pixel positions are measured in the existing 800 × 480 coordinate system and reflect the typography measured on Kermit.
 
 | Region | Coordinates and type |
 |---|---|
 | Upper area | Rows 0–220 retain the same date and photo placement for the same input. The optional photo remains in x=508–781, y=20–203. |
-| Lower divider | Vertical rule at x=475 from y=231 to y=462. |
-| Programme heading and labels | Heading remains at 32 px. Time and all-day labels begin at x=27 and retain their distinct bold styling. Verify a visible gutter before the title start with the actual deployment font. |
-| Appointment titles | Start x=132, right fitting edge x=462, 32 px. Preserve the first baseline at y=319 and existing 41 px line advance. Preserve the overflow baseline at y=473. |
-| Message column | Heading at x=544 and speech icon shifted 30 px right. Box at x=492, y=302, width 285 and height 154. Body begins at x=505 with 260 px fitting width, unchanged 36 px type and existing line spacing. |
+| Lower divider | Vertical rule at x=478 from y=231 to y=462. |
+| Programme heading and labels | Heading remains at 32 px. Timed and all-day labels begin at x=27 and use bold 32 px and 20 px, respectively, with horizontal scaling to 86%. Their raster leaves at least 17 clear pixels before the title start on Kermit. |
+| Appointment titles | Start x=132, 342 px fitting width, 32 px type. Preserve the first baseline at y=319 and existing 41 px line advance. Preserve the overflow baseline at y=473. |
+| Message column | Heading at x=544 and speech icon shifted 30 px right. Box at x=492, y=302, width 285 and height 154. Body begins at x=499 with 268 px fitting width, unchanged 36 px type and existing line spacing. |
 
 ## Output checks
 

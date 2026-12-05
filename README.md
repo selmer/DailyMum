@@ -25,7 +25,7 @@ Is er meer dan één bericht tegelijk? Dan krijgt het laatst begonnen bericht vo
 
 ## Een foto toevoegen
 
-Gebruik een JPG- of PNG-bestand. Geef aan degene die het scherm beheert door welke foto je hebt toegevoegd en dat die via de schermlink zichtbaar mag zijn. Diegene kan je ook toegang geven tot de Drive-mappen.
+Gebruik een JPG- of PNG-bestand van maximaal 32 MiB. DailyMum verkleint de foto voor het scherm en laat het origineel in Drive staan. Voor een map die de beheerder heeft goedgekeurd voor de schermlink, is een foto toevoegen voldoende. Vraag de beheerder om toegang tot de fotomappen.
 
 ### Foto voor één dag
 
@@ -33,13 +33,13 @@ Gebruik een JPG- of PNG-bestand. Geef aan degene die het scherm beheert door wel
 2. Maak op de gewenste datum een afspraak met de titel `Foto:`. Kies de gedeelde agenda en vink **Hele dag** aan.
 3. Open **Meer opties** en voeg via het Google Drive-pictogram onder het beschrijvingsvak die ene foto als bijlage toe. Klik op **Opslaan**. [Hulp bij een bijlage toevoegen](https://support.google.com/calendar/answer/6192039?hl=nl)
 
-De dagfoto krijgt voorrang. Wil je hem eerder weghalen? Verwijder de bijlage of de `Foto:`-afspraak. De gekozen standaardfoto keert terug als die nog beschikbaar en goedgekeurd is. Als er die dag nog geen standaardfoto is gekozen, kiest het scherm er dan één uit de map.
+De dagfoto krijgt voorrang. Wil je hem eerder weghalen? Verwijder de bijlage of de `Foto:`-afspraak. De gekozen standaardfoto keert terug als die nog beschikbaar is. Als er die dag nog geen standaardfoto is gekozen, kiest het scherm er dan één uit de map.
 
 ### Standaardfoto’s
 
-Zet een of meer JPG- of PNG-foto’s in de gedeelde Drive-map **DailyMum Standaardfoto's**. Geef per foto aan de beheerder door dat die via de schermlink zichtbaar mag zijn.
+Zet een of meer JPG- of PNG-foto’s in de gedeelde Drive-map **DailyMum Standaardfoto's**.
 
-Zonder goedgekeurde dagfoto kiest DailyMum willekeurig één goedgekeurde standaardfoto voor die dag. Na middernacht kan het dezelfde foto opnieuw kiezen. Haal je de gekozen standaardfoto weg, dan toont het scherm die dag de agenda en eventueel een bericht, tenzij er een dagfoto is.
+Zonder geschikte dagfoto kiest DailyMum willekeurig één geschikte standaardfoto voor die dag. Na middernacht kan het dezelfde foto opnieuw kiezen. Haal je de gekozen standaardfoto weg, dan toont het scherm die dag de agenda en eventueel een bericht, tenzij er een dagfoto is.
 
 ## Een wijziging verschijnt niet
 
@@ -48,7 +48,7 @@ Het scherm werkt vanzelf bij. Geef een wijziging een paar minuten.
 | Wat zie je? | Wat kun je doen? |
 |---|---|
 | Een afspraak ontbreekt | Controleer de gekozen agenda, de datum en of de afspraak op **Privé** staat. Bij een volle dag passen er drie afspraken op het scherm. |
-| Een foto ontbreekt | Controleer de Drive-map en vraag of de foto is goedgekeurd. Controleer bij een dagfoto ook **Hele dag** en de bijlage. |
+| Een foto ontbreekt | Controleer de Drive-map, het bestandstype en de bestandsgrootte. Controleer bij een dagfoto ook **Hele dag** en de bijlage. |
 | **Gegevens niet actueel** | Het scherm heeft geen recente agenda beschikbaar. Blijft de melding staan, laat het weten aan degene die het scherm beheert. |
 
 [Technische handleiding voor beheer](nas/README.md)

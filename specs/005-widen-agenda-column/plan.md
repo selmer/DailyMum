@@ -7,7 +7,7 @@
 
 ## Summary
 
-Update the current NAS agenda-photo renderer to match the [proposed 800 × 480 reference](reference.png). Give titles 330 px and use the programme heading's 32 px size. Keep bold time labels in their current column. Move the lower divider 30 px to the right, shifting the message inset and reducing its text width to 260 px. Keep the existing wrapping, extra-line allocation and overflow behavior.
+Use the [proposed 800 × 480 reference](reference.png) for the layout. Kermit's actual font measurements set the title budget at 342 px and the divider at x=478. Titles match the 32 px programme heading. Time labels remain bold in their current column and use 32 px for times and 20 px for all-day labels. The message body starts at x=499 with 268 px of fitting width. Keep the existing wrapping, extra-line allocation and overflow behavior.
 
 ## Technical Context
 

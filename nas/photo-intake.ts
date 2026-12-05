@@ -5,11 +5,13 @@ import { fileIdPattern, refreshAccessToken } from "./drive-publisher";
 import { photoReaderScope } from "./calendar-setup";
 
 export type PhotoApproval = { id: string; hash: string; destination: string };
-export type PhotoConfig = { readerTokenFile: string; dayFolder: string; defaultFolder: string; approvals: PhotoApproval[] };
+type FolderApproval = { folder: string; destination: string };
+export type PhotoConfig = { readerTokenFile: string; dayFolder: string; defaultFolder: string; approvals: PhotoApproval[]; folderApprovals?: FolderApproval[] };
 export type DailyDefault = { date: string; fileId: string; sha256: string };
 type DisplayDay = { date: string; selected?: DailyDefault; draw?: (size: number) => number; deadline?: number };
 type PhotoKind = "day" | "default";
 type PhotoChoice = { kind: PhotoKind; pixels: Uint8Array; selection?: DailyDefault };
+type FolderAccess = { day: boolean; defaults?: () => Promise<string[]> };
 const supported = new Set(["image/jpeg", "image/png"]);
 const validId = (id: unknown): id is string => typeof id === "string" && fileIdPattern.test(id);
 const digestPattern = /^[a-f0-9]{64}$/;
@@ -29,21 +31,29 @@ export function photoConfigFrom(input: unknown): PhotoConfig {
       !c.approvals.every(a => a && validId(a.id) && validId(a.destination) && typeof a.hash === "string" && digestPattern.test(a.hash))) {
     throw new Error("Invalid private photo reader configuration");
   }
-  return { readerTokenFile: c.readerTokenFile, dayFolder: c.dayFolder, defaultFolder: c.defaultFolder, approvals: c.approvals };
+  const folderApprovals = c.folderApprovals ?? [];
+  if ((c.folderApprovals !== undefined && !Array.isArray(c.folderApprovals)) ||
+      !folderApprovals.every(a => a && (a.folder === c.dayFolder || a.folder === c.defaultFolder) && validId(a.destination))) {
+    throw new Error("Invalid photo folder approval");
+  }
+  return { readerTokenFile: c.readerTokenFile, dayFolder: c.dayFolder, defaultFolder: c.defaultFolder, approvals: c.approvals, folderApprovals };
 }
 
 export async function choosePhoto(day: string | undefined, destination: string, approvals: PhotoApproval[],
   load: (id: string, kind: PhotoKind) => Promise<Uint8Array | undefined>,
-  { date, selected, draw = randomInt, deadline = Infinity }: DisplayDay): Promise<PhotoChoice | undefined> {
+  { date, selected, draw = randomInt, deadline = Infinity }: DisplayDay,
+  folders?: FolderAccess): Promise<PhotoChoice | undefined> {
   const approved = approvals.filter(approval => approval.destination === destination);
   async function read(id: string, kind: PhotoKind, pinnedHash?: string) {
+    // Folder authorization requires the Drive loader below to verify membership.
+    const folderAllowed = kind === "day" ? folders?.day : Boolean(folders?.defaults);
     const allowed = approved.filter(approval => approval.id === id && (!pinnedHash || approval.hash === pinnedHash));
-    if (!allowed.length || performance.now() >= deadline) return;
+    if ((!folderAllowed && !allowed.length) || performance.now() >= deadline) return;
     try {
       const bytes = await load(id, kind);
       if (!bytes || bytes.length > maxPhotoBytes || performance.now() >= deadline) return;
       const sha256 = createHash("sha256").update(bytes).digest("hex");
-      if (!allowed.some(approval => approval.hash === sha256)) return;
+      if ((pinnedHash && pinnedHash !== sha256) || (!folderAllowed && !allowed.some(approval => approval.hash === sha256))) return;
       const pixels = photoPixels(bytes, deadline);
       if (performance.now() < deadline) return { pixels, sha256 };
     } catch { /* An invalid or inaccessible photo leaves the agenda usable. */ }
@@ -60,7 +70,9 @@ export async function choosePhoto(day: string | undefined, destination: string, 
   }
   // Sample without replacement. The first valid photo in the random order
   // has the same chance as any other valid photo, without loading every image.
-  const candidates = [...new Set(approved.map(approval => approval.id))];
+  let candidates: string[];
+  try { candidates = [...new Set(folders?.defaults ? await folders.defaults() : approved.map(approval => approval.id))]; }
+  catch { return; }
   while (candidates.length && performance.now() < deadline) {
     const index = draw(candidates.length);
     const fileId = candidates[index];
@@ -73,7 +85,10 @@ export async function choosePhoto(day: string | undefined, destination: string, 
 
 export async function readApprovedPhoto(config: PhotoConfig, day: string | undefined, destination: string,
   displayDay: DisplayDay, fetcher: typeof fetch, budgetMs: number) {
-  if (budgetMs <= 0 || !config.approvals.some(item => item.destination === destination)) return;
+  const approvedFolders = new Set(config.folderApprovals?.filter(item => item.destination === destination).map(item => item.folder));
+  const dayAllowed = approvedFolders.has(config.dayFolder);
+  const defaultAllowed = approvedFolders.has(config.defaultFolder);
+  if (budgetMs <= 0 || (!dayAllowed && !defaultAllowed && !config.approvals.some(item => item.destination === destination))) return;
   const deadline = performance.now() + budgetMs;
   const budgetSignal = AbortSignal.timeout(budgetMs);
   let bearer: string;
@@ -88,28 +103,60 @@ export async function readApprovedPhoto(config: PhotoConfig, day: string | undef
     if (!response.ok) throw new Error("Photo source unavailable");
     return response;
   }
+  const listDefaults = async () => {
+    const query = new URLSearchParams({
+      q: `'${config.defaultFolder}' in parents and trashed = false and (mimeType = 'image/jpeg' or mimeType = 'image/png')`,
+      fields: "nextPageToken,incompleteSearch,files(id)",
+      pageSize: "1000",
+    });
+    const ids = new Set<string>();
+    const tokens = new Set<string>();
+    for (let pageNumber = 0; pageNumber < 100; pageNumber++) {
+      const { files, nextPageToken, incompleteSearch } = await (await request(`?${query}`)).json();
+      if (incompleteSearch || !Array.isArray(files)) break;
+      for (const file of files) if (validId(file?.id)) ids.add(file.id);
+      if (!nextPageToken) return [...ids];
+      if (typeof nextPageToken !== "string" || tokens.has(nextPageToken)) break;
+      tokens.add(nextPageToken);
+      query.set("pageToken", nextPageToken);
+    }
+    throw new Error("Incomplete default photo list");
+  };
   const get = async (id: string, kind: PhotoKind) => {
     if (!validId(id)) return;
     const folder = kind === "day" ? config.dayFolder : config.defaultFolder;
-    const info = await (await request(`/${id}?fields=id,mimeType,parents,trashed,size,capabilities(canDownload)`)).json();
+    const folderAllowed = approvedFolders.has(folder);
+    const fields = "id,mimeType,parents,trashed,size,capabilities(canDownload)" + (folderAllowed ? ",version,sha256Checksum" : "");
+    const info = await (await request(`/${id}?fields=${fields}`)).json();
+    const expectedLength = Number(info.size);
     if (info.id !== id || !supported.has(info.mimeType) || info.trashed !== false ||
         !Array.isArray(info.parents) || !info.parents.includes(folder) || info.capabilities?.canDownload !== true ||
-        !Number.isInteger(Number(info.size)) || Number(info.size) < 1 || Number(info.size) > maxPhotoBytes) return;
+        !Number.isInteger(expectedLength) || expectedLength < 1 || expectedLength > maxPhotoBytes ||
+        (folderAllowed && (typeof info.version !== "string" || !/^\d+$/.test(info.version)))) return;
     const response = await request(`/${id}?alt=media`);
     const reader = response.body?.getReader();
     if (!reader) return;
-    const chunks: Uint8Array[] = [];
+    const bytes = Buffer.allocUnsafe(expectedLength);
     let length = 0;
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        if (length + value.length > bytes.length) return;
+        bytes.set(value, length);
         length += value.length;
-        if (length > maxPhotoBytes) return;
-        chunks.push(value);
       }
-      if (length === Number(info.size)) return Buffer.concat(chunks, length);
+      if (length !== bytes.length) return;
+      if (folderAllowed) {
+        const latest = await (await request(`/${id}?fields=id,parents,trashed,version`)).json();
+        if (latest.id !== id || latest.version !== info.version || latest.trashed !== false ||
+            !Array.isArray(latest.parents) || !latest.parents.includes(folder) ||
+            (info.sha256Checksum !== undefined && info.sha256Checksum !== createHash("sha256").update(bytes).digest("hex"))) return;
+      }
+      return bytes;
     } finally { await reader.cancel().catch(() => {}); }
   };
-  return choosePhoto(day, destination, config.approvals, get, { ...displayDay, deadline });
+  return choosePhoto(day, destination, config.approvals, get, { ...displayDay, deadline }, {
+    day: dayAllowed, defaults: defaultAllowed ? listDefaults : undefined,
+  });
 }

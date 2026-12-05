@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 32/34
+progress: 33/36
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -66,6 +66,8 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [ ] HW-32: The ESP32 rejoins its configured access point after three isolated AP outages. Probe: Wi-Fi unavailable in the USB trace during each outage, then station association after each restore.
 - [x] HW-33: The ESP32 resumes the display cycle after genuine power removal. Probe: verified power-on resets with automatic recovery and matching raster readback across three trials.
 - [x] HW-34: The installed ESP32 recovers the approved live Calendar display from its saved configuration. Probe: after a restart, the verified live raster reaches panel sleep without USB provisioning.
+- [x] HW-35: With a saved profile, the combined firmware attempts Wi-Fi before its first display refresh and uses an eligible verified agenda as its first frame when the initial network attempt yields usable data in the startup window. Probe: a boot trace shows Wi-Fi and clock synchronization before the first normal or programme refresh, with no preceding safe refresh.
+- [ ] HW-36: Without an eligible agenda, the combined firmware schedules the safe frame at the end of one bounded startup window. Probe: a cold boot with Wi-Fi unavailable starts the safe refresh after 45 seconds, then enforces the existing minimum spacing from completed sleep.
 
 ## Anti-criteria
 
@@ -111,6 +113,8 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-32 | bash | Rejoin a real restarted access point | three automatic associations | temporary AP station list and USB trace | literal |
 | HW-33 | manual | Recover after cold power restoration | three automatic display cycles | physical or instrumented power cut and USB trace | literal |
 | HW-34 | bash | Recover the installed live display after restart | expected live raster reaches panel sleep | live Drive readback and USB trace | literal |
+| HW-35 | manual | Cold boot with saved Wi-Fi and an eligible agenda | agenda selected for the first refresh | ESP32 USB trace | literal |
+| HW-36 | manual | Cold boot with saved Wi-Fi and no usable network or cached agenda | safe refresh starts at the 45-second bound; subsequent spacing remains 180 seconds | ESP32 USB trace | literal |
 
 ## Decisions
 
@@ -121,8 +125,28 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - The first compile exposed an AVR-only pgmspace header in the upstream demo. The preparation script substitutes the ESP32 equivalent without changing image bytes.
 - Physical image observation remains unverified when no capture is available.
 - 2026-12-02: You confirmed the mode switch is A and the ribbon runs through the e-paper adapter. Waveshare supports a passive adapter/FFC extension in this connection. The requested USB test can proceed.
+- 2026-12-05: The combined runtime now owns the saved-profile boot behavior. It holds the existing e-ink pixels during a 45-second startup window while it seeks network time and an eligible edition. HW-20 and HW-23 describe the standalone panel probes.
 
 ## Status
+
+2026-12-05, HW-35/HW-36: the normal ESP32 build compiled with Arduino ESP32 core
+2.0.17. The startup decision probe passed for a valid first result, a pending
+network attempt, an unavailable agenda and the offline deadline. The prior
+runtime trace measured 180,014 ms between the safe frame going to sleep and the
+agenda refresh starting. The new firmware has been built locally. The first
+refresh and offline deadline still need device traces with this build.
+
+2026-12-05, deployment: independent OpenAI review passed on the three
+startup firmware source files. The attached board's partition table and boot
+selection matched the known app0 configuration. A fresh readback of that slot
+matched the previously verified original image byte for byte. The release
+targeted only app0 after the existing 180-second panel rest interval. Espressif
+verified all 1,108,864 application bytes. On the first reboot, the saved profile
+loaded, the clock synchronized and the Drive bundle activated before the first
+refresh. The normal agenda started at 14,183 ms and the driver reached sleep
+at 51,418 ms. Its sequence and frame digest matched the current anonymous
+Drive readback. The trace contained no safe refresh. Physical pixels and the
+offline startup fallback remain unobserved on this build.
 
 2026-12-03: The principal waived further Wi-Fi-only recovery and timed offline
 message expiry tests for iteration 1. The waiver closes these checks for that

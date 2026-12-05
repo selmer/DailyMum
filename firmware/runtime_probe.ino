@@ -10,6 +10,7 @@
 #include "epd7in5b_V2.h"
 #include "bundle-http.h"
 #include "boot_frame.h"
+#include "runtime-startup.h"
 
 namespace {
 using namespace dailymum;
@@ -26,6 +27,8 @@ bool provisioned = false;
 bool usableStorage = false;
 std::atomic<bool> stopNetwork{false};
 std::atomic<bool> networkStopped{true};
+std::atomic<bool> firstAttemptFinished{false};
+uint64_t startupDeadline = 0;
 uint64_t nextRefresh = 0;
 uint64_t shownEnd = 0;
 uint64_t shownSequence = 0;
@@ -192,6 +195,7 @@ void networkTask(void *) {
       Serial.println("RETRY: Wi-Fi unavailable");
     }
     WiFi.mode(WIFI_OFF);
+    firstAttemptFinished.store(true);
     nextPoll = mono() + (completed ? pollPeriod : backoff);
     backoff = completed ? 15000 : min(backoff * 2, static_cast<uint32_t>(300000));
   }
@@ -266,7 +270,9 @@ bool refresh(int index, const Header &header) {
 }
 
 void tick() {
-  if (mono() < nextRefresh) return;
+  const auto uptime = mono();
+  if (uptime < nextRefresh) return;
+  const bool starting = startupDeadline != 0;
   Clock clock{};
   Header candidate{};
   bool available;
@@ -278,7 +284,7 @@ void tick() {
     if (available) candidate = receiver::active;
   }
   const auto timestamp = now(clock);
-  if (!timestamp) return;
+  if (!timestamp && !starting) return;
 #ifdef DAILYMUM_RUNTIME_BENCH
   if (!benchEnd && shown == safe && available && candidate.issued <= timestamp / 1000 &&
       candidate.normal * 1000 >= timestamp + admission + 1000) {
@@ -295,11 +301,13 @@ void tick() {
   const bool due = shown != safe && timestamp + refreshBudget >= shownEnd;
   if (!due && shown != safe && (!available || candidate.sequence <= shownSequence)) return;
   int next = safe;
-  if (available && candidate.issued <= timestamp / 1000) {
+  if (timestamp && available && candidate.issued <= timestamp / 1000) {
     if (candidate.normal * 1000 >= timestamp + admission) next = 0;
     else if (candidate.programme * 1000 >= timestamp + admission) next = 1;
   }
-  if (next == safe && (shown == safe || !due)) return;
+  if (starting) {
+    if (!startupMayRefresh(uptime, startupDeadline, next != safe, firstAttemptFinished.load())) return;
+  } else if (next == safe && (shown == safe || !due)) return;
   if (next != safe && shown == next && memcmp(shownDigest, candidate.frames[next], 32) == 0) {
     shownSequence = candidate.sequence;
     shownEnd = (next == 0 ? candidate.normal : candidate.programme) * 1000;
@@ -307,11 +315,12 @@ void tick() {
   }
   const auto priorDeadline = shownEnd;
   if (!refresh(next, candidate)) {
-    if (!due || !refresh(safe, {})) return;
+    if (next == safe || (!due && !starting) || !refresh(safe, {})) return;
     next = safe;
   }
+  startupDeadline = 0;
   if (next == safe) {
-    Serial.printf("EXPIRY margin_ms=%lld\n", static_cast<long long>(priorDeadline) - static_cast<long long>(now(clock)));
+    if (due) Serial.printf("EXPIRY margin_ms=%lld\n", static_cast<long long>(priorDeadline) - static_cast<long long>(now(clock)));
   } else {
     shownSequence = candidate.sequence;
     shownEnd = (next == 0 ? candidate.normal : candidate.programme) * 1000;
@@ -322,6 +331,7 @@ void tick() {
 bool startNetwork() {
   stopNetwork.store(false);
   networkStopped.store(false);
+  firstAttemptFinished.store(false);
   provisioned = xTaskCreatePinnedToCore(networkTask, "drive", 12288, nullptr, 1, nullptr, 0) == pdPASS;
   if (!provisioned) {
     config = {};
@@ -368,16 +378,20 @@ void setup() {
   Serial.begin(115200);
   delay(1500);
   sharedLock = xSemaphoreCreateMutex();
-  if (!sharedLock || !refresh(safe, {})) { Serial.println("FAIL: could not initialize runtime"); return; }
+  if (!sharedLock) { Serial.println("FAIL: could not initialize runtime"); return; }
   usableStorage = receiver::begin();
-  if (!usableStorage) { Serial.println("FAIL: could not mount runtime storage"); return; }
-  if (loadProfile(config)) {
-    if (startNetwork()) Serial.println("PASS: loaded saved Wi-Fi profile");
-    else Serial.println("FAIL: could not start saved Wi-Fi profile");
-  } else {
-    config = {};
-    Serial.println("READY: provision runtime after safe boot");
+  if (usableStorage && loadProfile(config)) {
+    if (startNetwork()) {
+      startupDeadline = mono() + startupWindowMs;
+      Serial.println("PASS: loaded saved Wi-Fi profile");
+      return;
+    }
+    Serial.println("FAIL: could not start saved Wi-Fi profile");
   }
+  config = {};
+  if (!refresh(safe, {})) Serial.println("FAIL: could not initialize safe display");
+  if (!usableStorage) Serial.println("FAIL: could not mount runtime storage");
+  else Serial.println("READY: provision runtime after safe boot");
 }
 
 void loop() {

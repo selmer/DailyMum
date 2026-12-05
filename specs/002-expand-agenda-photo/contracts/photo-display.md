@@ -5,8 +5,8 @@
 | Input | Accepted form | Outcome |
 |---|---|---|
 | Day override | One non-cancelled, display-eligible, single-day all-day `Foto:` occurrence on the configured calendar with one supported Drive image attachment in the designated day-photo folder | Display the approved photo on that local day. Exclude the control occurrence from the appointment list. Ordinary event attachments are ignored. |
-| Default | Exactly one supported direct child in the configured private default-photo folder | Display it when the day override is absent or ineligible, if its exact bytes have approval. |
-| No eligible photo | Absent, ambiguous, unreadable, unsupported, changed since approval or otherwise ineligible at both tiers | Publish a valid agenda edition with the photo area empty when Calendar validation succeeds. |
+| Default | A supported direct child in the configured private default-photo folder | When the day override is absent or ineligible, use the daily selection among photos with destination-bound file or folder approval. |
+| No eligible photo | Absent, ambiguous, unreadable, unsupported, or otherwise ineligible at both tiers | Publish a valid agenda edition with the photo area empty when Calendar validation succeeds. |
 
 The NAS obtains a photo by validated Drive file ID from the configured private intake, using a distinct least-privilege reader. It checks folder membership, downloadability, size, content and approval before rendering. It never follows a Calendar-supplied arbitrary URL. Source files, filenames, metadata, input IDs and credentials are excluded from the shared edition. Default eligibility and day eligibility are evaluated afresh each cycle.
 

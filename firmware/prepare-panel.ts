@@ -20,7 +20,10 @@ for (const name of ["epd7in5b_V2.cpp", "epd7in5b_V2.h", "epdif.cpp", "epdif.h"])
 }
 await copyFile(join(import.meta.dir, runtime ? "runtime_probe.ino" : "panel_probe.ino"), join(sketch, `${name}.ino`));
 if (network) await copyFile(join(import.meta.dir, "panel-network-clock.h"), join(sketch, "panel-network-clock.h"));
-if (runtime) await copyFile(join(import.meta.dir, "drive_probe/bundle-http.h"), join(sketch, "bundle-http.h"));
+if (runtime) {
+  await copyFile(join(import.meta.dir, "drive_probe/bundle-http.h"), join(sketch, "bundle-http.h"));
+  await copyFile(join(import.meta.dir, "runtime-startup.h"), join(sketch, "runtime-startup.h"));
+}
 await copyFile(join(import.meta.dir, "drive_probe/receiver.h"), join(sketch, "receiver.h"));
 await buildFixtureBundle(join(import.meta.dir, "../tests/fixtures/example-calendar.json"), "2026-12-01T10:00:00+01:00", 1n, bundle);
 const bytes = (await Bun.file(bundle).bytes()).subarray(192256);

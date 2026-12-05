@@ -186,11 +186,14 @@ authorized Desktop OAuth grant, the local helper accepts `--photo-reader`.
 Keep its token distinct from the Calendar and output writer tokens.
 
 In the private publisher configuration, the optional `photo` object has
-`readerTokenFile` (an absolute private path), `dayFolder`, `defaultFolder`, and
-`approvals`. Each approval contains `id` (source file ID), `hash` (lowercase
-SHA-256 of exactly the approved source bytes), and `destination` (the existing
-display file ID). An authorized operator records this approval explicitly for
-the link-readable rendition. Replace the approval when a source file changes.
+`readerTokenFile` (an absolute private path), `dayFolder`, `defaultFolder`,
+`approvals` and optional `folderApprovals`. Each folder approval pairs one of
+the configured source folder IDs as `folder` with the existing display file ID
+as `destination`. Adding an eligible file directly to that folder makes its
+rendered photo eligible for that link-readable display. For file-level
+approval outside this mode, each `approvals` entry retains `id`, `hash`
+(lowercase SHA-256 of the approved source bytes) and `destination`. An
+installation that uses only folder approvals can set `approvals` to `[]`.
 
 Keep one or more approved JPEG or PNG files directly in the private
 `DailyMum Standaardfoto's` folder. An approved image attached to a whole-day
@@ -202,6 +205,9 @@ restores the eligible daily default or allows the first default draw for the
 date. If the chosen revision is no longer eligible, publish the agenda without
 a photo until that revision is eligible again or the next display day starts.
 Photo intake shares one deadline across authorization, downloads and decoding.
+Input JPEG and PNG files are capped at 32 MiB. JPEGs up to 64 megapixels can
+be downsampled during decoding for the 274 × 184 crop. PNGs are limited to
+16 megapixels. The resize runs in memory and leaves the Drive source untouched.
 It gets at most 15 seconds or a quarter of the configured publication interval,
 whichever is shorter, and may get less near Amsterdam midnight. An expired
 search leaves the agenda photo-free and lets an unchosen date try again on

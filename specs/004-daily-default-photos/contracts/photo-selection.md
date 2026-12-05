@@ -4,13 +4,13 @@
 
 - The existing Calendar photo input supplies at most one day candidate. Selection uses the same display day as Calendar bounds and the v1 edition, anchored by the cycle start time.
 
-- Use the dedicated read-only photo reader for metadata and media requests. Assess day and default candidates against their respective exact configured parent IDs. Require an untrashed, downloadable JPEG or PNG of a supported size, byte length matching metadata, exact destination-bound SHA-256 approval and successful conversion into display pixels. Reject unsupported, inaccessible or changed source bytes. Never download media after metadata has disproved eligibility.
+- Use the dedicated read-only photo reader for metadata and media requests. Assess day and default candidates against their respective exact configured parent IDs. Require an untrashed, downloadable JPEG or PNG of a supported size, byte length matching metadata and successful conversion into display pixels. Eligibility requires exact destination-bound SHA-256 approval or destination-bound folder approval. With folder approval, recheck parent membership and version after download. Never download media after metadata has disproved eligibility.
 
 ## Selection
 
 1. Return the eligible day photo first and preserve any default pin.
 2. With no eligible day photo and a pin for this date, revalidate only the pinned file and digest. Return its pixels if eligible. Otherwise return no photo and preserve the pin even if another default is available.
-3. If the date is newer than the stored date or there is no pin, iterate distinct IDs approved for the active destination in uniform random order. The first candidate that satisfies the default checks is the proposed daily choice. If none qualify, return no photo and leave the date unchosen. An older date cannot overwrite a more recent pin.
+3. If the date is newer than the stored date or there is no pin, iterate distinct eligible candidate IDs in uniform random order. Read the complete paginated default folder list when it has destination-bound approval. The first candidate that satisfies the default checks is the proposed daily choice. If none qualify, return no photo and leave the date unchosen. An older date cannot overwrite a more recent pin.
 
 Only the selected photo's raster enters the bundle. Keep source IDs, hashes, approval data and folder metadata out of the bundle and service logs. No photo when inputs fail still permits publishing a fresh agenda from a valid Calendar snapshot.
 

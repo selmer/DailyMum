@@ -4,8 +4,8 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildFixtureBundle } from "../display-bundle";
-import { magick, renderAgenda, photoPixels } from "../agenda-layout";
-import { choosePhoto, readApprovedPhoto } from "../photo-intake";
+import { magick, maxPhotoBytes, renderAgenda, photoPixels } from "../agenda-layout";
+import { choosePhoto, photoConfigFrom, readApprovedPhoto } from "../photo-intake";
 import { publicationSnapshot } from "../calendar-publication";
 import { calendarScope, driveScope, photoReaderScope } from "../calendar-setup";
 import { configFrom, workerAction } from "../publisher";
@@ -120,21 +120,22 @@ test("the wider column fits the reference titles and preserves the shared word-w
   expect(agendaTitles(overwide.svg)).toEqual(["Titel te lang", ...wrapped.slice(1)]);
 });
 
-test("the NAS title column wraps at the 330 px fitting boundary", () => {
-  const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+test("the title column uses the full 342 px fitting width before wrapping", () => {
   const priorFont = process.env.DAILYMUM_FONT;
+  const font = priorFont ?? Bun.spawnSync(["fc-match", "-f", "%{file}", "sans-serif"]).stdout.toString();
+  const measure = (title: string) =>
+    Number(magick(["-font", font, "-pointsize", "32", `label: ${title}`, "-format", "%w", "info:"]).toString());
+  const boundaryTitle = ["Samen thee drinken?", "Samen buiten eten, nu"].find(title => measure(title) === 342);
+  expect(boundaryTitle).toBeDefined();
+  if (!boundaryTitle) throw new Error("No 342 px fixture for the configured display font");
+  const widerTitle = `${boundaryTitle} bij ons`;
+  expect(measure(widerTitle)).toBeGreaterThan(342);
   const [coffee, visit, dinner] = wider.items;
   const long = { ...visit, summary: wider.wrappedTitle };
-  const cases = [
-    { title: "Samen koffie drinken!!!", width: 328, lines: ["Samen koffie drinken!!!"] },
-    { title: "Samen koffie drinken :)", width: 330, lines: ["Samen koffie drinken :)"] },
-    { title: "Samen thee drinken nu", width: 331, lines: ["Samen thee drinken", "nu"] },
-  ];
   process.env.DAILYMUM_FONT = font;
   try {
-    for (const { title, width, lines } of cases) {
-      const measured = magick(["-font", font, "-pointsize", "32", `label: ${title}`, "-format", "%w", "info:"]);
-      expect(Number(measured.toString())).toBe(width);
+    for (const lines of [[boundaryTitle], [boundaryTitle, "bij ons"]]) {
+      const title = lines.join(" ");
       const agenda = renderWithLayout([{ ...coffee, summary: title }, long, dinner]);
       const titles = agendaTitles(agenda.svg);
       expect(titles.slice(0, lines.length)).toEqual(lines);
@@ -170,11 +171,11 @@ test("overflow keeps the all-day, ongoing and upcoming appointments with a wrapp
   expect(labels.map(([, y, label]) => [Number(y), label])).toEqual([[319, "Hele dag"], [360, "09:30"], [442, "12:00"]]);
   for (const [, y] of labels) {
     for (let row = Number(y) - 32; row < Number(y) + 8; row++) {
-      const gutter = plain.normal.subarray((row * 800 + 130) * 4, (row * 800 + 132) * 4);
+      const gutter = plain.normal.subarray((row * 800 + 115) * 4, (row * 800 + 132) * 4);
       if (gutter.some(channel => channel !== 255)) throw new Error(`Time label overlaps title gutter at row ${row}`);
     }
   }
-  const messageLines = [...plain.svg.matchAll(/<text x="505" y="\d+" font-size="36"[^>]*>([^<]+)<\/text>/g)].map(([, line]) => line);
+  const messageLines = [...plain.svg.matchAll(/<text x="499" y="\d+" font-size="36"[^>]*>([^<]+)<\/text>/g)].map(([, line]) => line);
   expect(messageLines).toEqual(["Papa is", "boodschappen", "doen."]);
   expect(illustrated.normal).not.toEqual(plain.normal);
   for (const variant of ["normal", "programme"] as const) {
@@ -217,7 +218,7 @@ test("photo edition preserves v1 and clears only the message region", async () =
       const offset = i % 48000;
       for (let bit = 0; bit < 8; bit++) {
         if (!(difference & (0x80 >> bit))) continue;
-        if (Math.floor(offset / 100) < 232 || offset % 100 * 8 + bit <= 475) throw new Error("Changed pixels outside message column");
+        if (Math.floor(offset / 100) < 232 || offset % 100 * 8 + bit <= 478) throw new Error("Changed pixels outside message column");
         changes++;
       }
     }
@@ -324,6 +325,80 @@ test("the shared photo deadline cancels in-flight authorization, metadata and me
       expect(canceled).toBe(true);
       expect(visited).toEqual(stages.slice(0, index + 1));
     }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("folder approval covers new eligible photos only within the approved folder and destination", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "dailymum-photo-folder-"));
+  try {
+    const readerTokenFile = join(dir, "reader.json");
+    await writeFile(readerTokenFile, JSON.stringify({
+      type: "authorized_user", client_id: "synthetic", client_secret: "synthetic",
+      refresh_token: "synthetic", scopes: [photoReaderScope],
+    }), { mode: 0o600 });
+    const dayFolder = "syntheticDayFolder", defaultFolder = "syntheticDefaultFolder", destination = "syntheticDestination";
+    const day = "dayPhotoFixture", standard = "standardPhotoFixture", outside = "outsidePhotoFixture";
+    const config = photoConfigFrom({ readerTokenFile, dayFolder, defaultFolder, approvals: [],
+      folderApprovals: [{ folder: dayFolder, destination }, { folder: defaultFolder, destination }] });
+    expect(() => photoConfigFrom({ ...config, folderApprovals: [{ folder: "differentFolder", destination }] })).toThrow();
+    const image = photo("80x110");
+    const largeDayPhoto = magick(["-limit", "thread", "2", "-seed", "42", "-size", "5000x3600", "xc:gray", "+noise", "Random",
+      "-sampling-factor", "4:2:0", "-quality", "98", "jpeg:-"]);
+    expect(largeDayPhoto.length).toBeGreaterThan(8 * 1024 * 1024);
+    let standardBytes = image;
+    let fileMovedDuringDownload = false;
+    let dayExceedsSizeLimit = false;
+    let requests = 0;
+    const pages: (string | null)[] = [];
+    const downloaded: string[] = [];
+    const fetcher: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0]) => {
+      requests++;
+      const url = new URL(String(input));
+      if (url.hostname === "oauth2.googleapis.com") return Response.json({ access_token: "reader", scope: photoReaderScope });
+      if (url.pathname === "/drive/v3/files") {
+        expect(url.searchParams.get("q")).toContain(`'${defaultFolder}' in parents`);
+        const page = url.searchParams.get("pageToken");
+        pages.push(page);
+        return Response.json(page ? { files: [{ id: standard }] } : { files: [{ id: outside }], nextPageToken: "page2" });
+      }
+      const id = url.pathname.split("/").at(-1)!;
+      const bytes = id === day ? largeDayPhoto : id === standard ? standardBytes : image;
+      if (url.searchParams.get("alt") === "media") {
+        downloaded.push(id);
+        return new Response(bytes);
+      }
+      const recheck = url.searchParams.get("fields") === "id,parents,trashed,version";
+      const folder = id === day && !(recheck && fileMovedDuringDownload) ? dayFolder : id === standard ? defaultFolder : "outsideFolder";
+      return Response.json({ id, mimeType: id === day ? "image/jpeg" : "image/png", parents: [folder], trashed: false,
+        size: id === day && dayExceedsSizeLimit ? maxPhotoBytes + 1 : bytes.length,
+        capabilities: { canDownload: true }, version: recheck && id === day && fileMovedDuringDownload ? "2" : "1", sha256Checksum: hash(bytes) });
+    }, { preconnect: fetch.preconnect });
+    const date = { date: "2026-04-02", draw: () => 0 };
+    const read = (file?: string, selection?: NonNullable<Awaited<ReturnType<typeof readApprovedPhoto>>>["selection"]) =>
+      readApprovedPhoto(config, file, destination, { ...date, selected: selection }, fetcher, 5000);
+    expect(await readApprovedPhoto(config, day, "anotherDestination", date, fetcher, 5000)).toBeUndefined();
+    expect(requests).toBe(0);
+    const resized = await read(day);
+    expect(resized?.kind).toBe("day");
+    expect(resized?.pixels).toHaveLength(274 * 184);
+    expect(pages).toEqual([]);
+    expect(downloaded).toEqual([day]);
+    const selected = await read(standard);
+    expect(selected?.selection?.fileId).toBe(standard);
+    expect(pages).toEqual([null, "page2"]);
+    expect(downloaded).toEqual([day, standard]);
+    fileMovedDuringDownload = true;
+    const restored = await read(day, selected?.selection);
+    expect(restored?.kind).toBe("default");
+    expect(restored?.pixels).toEqual(selected?.pixels);
+    expect(downloaded).toEqual([day, standard, day, standard]);
+    dayExceedsSizeLimit = true;
+    expect((await read(day, selected?.selection))?.kind).toBe("default");
+    expect(downloaded).toEqual([day, standard, day, standard, standard]);
+    expect(pages).toEqual([null, "page2"]);
+    standardBytes = photo("90x110");
+    expect(await read(undefined, selected?.selection)).toBeUndefined();
+    expect(pages).toEqual([null, "page2"]);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

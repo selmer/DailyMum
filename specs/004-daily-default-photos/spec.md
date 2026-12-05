@@ -70,7 +70,7 @@ An authorized family member can add approved photos to the existing shared folde
 
 - **FR-004**: With no eligible day photo, DailyMum MUST show a fresh photo-free agenda when there is no eligible default to choose or the chosen default is no longer eligible. It MUST NOT draw a replacement default for the same date after a choice has been made.
 
-- **FR-005**: An eligible photo MUST be readable, suitable for display and explicitly approved for link-accessible publication under the existing rules. Folder membership and random selection do not grant approval. Source photos and their metadata MUST remain private.
+- **FR-005**: An eligible photo MUST be readable, suitable for display and approved for the exact link-accessible destination. Approval may cover the exact file revision or direct membership of an explicitly approved intake folder. Source photos and their metadata MUST remain private.
 
 - **FR-006**: The family instructions MUST explain the folder name, multiple-photo workflow, approval requirement, daily selection and day-photo priority.
 
@@ -100,6 +100,6 @@ An authorized family member can add approved photos to the existing shared folde
 
 - “One photo per day” applies to automatic default selection. A family member can still intentionally add or clear a day photo during the day.
 
-- DailyMum uses the configured display timezone for this feature, currently `Europe/Amsterdam`. The family keeps using the designated folder and the existing photo approval process.
+- DailyMum uses the configured display timezone for this feature, currently `Europe/Amsterdam`. An operator can approve the designated folder once for the specific display destination.
 
 - This specification extends the [photo workflow from feature 002](../002-expand-agenda-photo/spec.md#photo-workflow). The agenda, message, display layout, freshness and delivery behaviour are outside this feature's scope.

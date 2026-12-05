@@ -91,7 +91,7 @@ An authorized family member can choose a photo to show, replace or clear it remo
 - **FR-002**: Use the selected visual hierarchy and locations for the Dutch weekday and date, photo, programme and message. Preserve the baseline appointment ordering, overflow indication and family-message behavior.
 - **FR-003**: Let an authorized family member add, replace or remove a day photo through the dedicated calendar item and manage the default photo through the shared Drive folder.
 - **FR-004**: Apply photo changes through the normal update cycle. Render the agenda when there is no eligible photo.
-- **FR-005**: Publish only photos explicitly approved for link-accessible display. Selection or upload alone does not grant publication approval. Keep the source image, its metadata and other source files outside the shared display output.
+- **FR-005**: Publish only photos approved for the exact link-accessible display. Approval can cover the exact source bytes or the direct contents of one explicitly authorized intake folder. Keep the source image, its metadata and other source files outside the shared display output.
 - **FR-006**: Preserve the existing screens and rules for stale, expired or unavailable agenda content. The photo must not delay those transitions.
 
 ### Key Entities

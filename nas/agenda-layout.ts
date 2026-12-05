@@ -5,7 +5,9 @@ const offset = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "lo
 const dayMs = 86_400_000;
 const photoWidth = 274;
 const photoHeight = 184;
-export const maxPhotoBytes = 8 * 1024 * 1024;
+export const maxPhotoBytes = 32 * 1024 * 1024;
+const fullDecodePixels = 16_000_000;
+const maxJpegPixels = 64_000_000;
 const red = "#b02020";
 
 type Timing = { date?: string; dateTime?: string };
@@ -60,10 +62,15 @@ export function photoPixels(bytes: Uint8Array, deadline = Infinity) {
     return magick(args, bytes, remaining);
   };
   const [width, height] = decode(["identify", "-ping", "-format", "%w %h", input]).toString().split(" ").map(Number);
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width * height > 16_000_000) throw new Error("Unsupported photo dimensions");
+  const area = width * height;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+      area > (jpeg ? maxJpegPixels : fullDecodePixels)) throw new Error("Unsupported photo dimensions");
   const size = `${photoWidth}x${photoHeight}`;
+  // Give the JPEG decoder a square target so a rotated source still has room for the crop.
+  const decodeHint = 4 * photoWidth;
+  const sampling = jpeg && area > fullDecodePixels ? ["-define", `jpeg:size=${decodeHint}x${decodeHint}`] : [];
   const pixels = decode(["-limit", "memory", "128MiB", "-limit", "map", "128MiB", "-limit", "disk", "0",
-    input, "-auto-orient", "-background", "white", "-alpha", "remove", "-alpha", "off", "-colorspace", "gray",
+    ...sampling, input, "-auto-orient", "-background", "white", "-alpha", "remove", "-alpha", "off", "-colorspace", "gray",
     "-resize", `${size}^`, "-gravity", "center", "-extent", size, "-dither", "FloydSteinberg", "-remap", "pattern:gray50",
     "-depth", "8", "gray:-"]);
   if (pixels.length !== photoWidth * photoHeight) throw new Error("Unexpected decoded photo size");
@@ -133,7 +140,7 @@ export function renderAgenda(source: { items: CalendarItem[] }, now: number, [st
   const weekday = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, weekday: "long" }).format(now).toUpperCase();
   const date = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, dateStyle: "long" }).format(now);
   const headingSize = 32;
-  const dividerX = 475;
+  const dividerX = 478;
   const base = [text(35, 57, "Vandaag is het", 36, true), text(35, 134, weekday, 65, true, red), text(35, 187, date, 40),
     `<path d="M22 221H778 M${dividerX} 231V462" fill="none" stroke="${red}" stroke-width="3"/>`,
     `<path d="M29 253h32v29H29z M29 261h32 M36 248v9 M54 248v9" fill="none" stroke="${red}" stroke-width="4" stroke-linecap="round"/>`,
@@ -144,9 +151,10 @@ export function renderAgenda(source: { items: CalendarItem[] }, now: number, [st
   let extra = 1;
   let titleFallbacks = 0;
   const titleX = 132;
-  const titleWidth = dividerX - 13 - titleX;
+  const titleWidth = dividerX - 4 - titleX;
   for (const entry of selected) {
-    base.push(text(27, baseline, entry.allDay ? "Hele dag" : clock.format(entry.start), entry.allDay ? 24 : 34, true));
+    const label = text(27, baseline, entry.allDay ? "Hele dag" : clock.format(entry.start), entry.allDay ? 20 : 32, true);
+    base.push(`<g transform="translate(27 0) scale(0.86 1) translate(-27 0)">${label}</g>`);
     const fitted = fit(entry.title, headingSize, titleWidth, 1 + extra);
     const title = fitted ?? ["Titel te lang"];
     if (!fitted) titleFallbacks++;
@@ -160,8 +168,8 @@ export function renderAgenda(source: { items: CalendarItem[] }, now: number, [st
   if (message) {
     messageItems.push(`<path d="M493 267c0-10 8-17 20-17s20 7 20 17-8 17-20 17h-7l-10 6 3-10c-4-3-6-8-6-13z" fill="none" stroke="${red}" stroke-width="4"/>`,
       text(544, 280, "Bericht:", headingSize, true), `<rect x="492" y="302" width="285" height="154" rx="12" fill="none" stroke="${red}" stroke-width="2"/>`);
-    const lines = fit(message.title, 36, 260, 4) ?? ["Er staat een", "lang bericht", "in de agenda"];
-    lines.forEach((line, index) => messageItems.push(text(505, 335 + 37 * index, line, 36)));
+    const lines = fit(message.title, 36, 268, 4) ?? ["Er staat een", "lang bericht", "in de agenda"];
+    lines.forEach((line, index) => messageItems.push(text(499, 335 + 37 * index, line, 36)));
   }
   function pixels(items: string[]) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480"><rect width="800" height="480" fill="white"/><g font-family="${xml(family)}">${base.join("")}${items.join("")}</g></svg>`;

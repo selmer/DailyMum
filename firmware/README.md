@@ -171,7 +171,11 @@ explicit approval for this board. This build has no flash encryption.
 filesystem. A logical NVS deletion does not securely overwrite old flash cells.
 
 The network task reconnects, synchronizes its clock and validates candidate bytes
-before publishing a new active file. Only flash activation and frame reads share
+before publishing a new active file. With a saved profile, the panel holds its
+previous pixels while the first network attempt runs. An eligible edition can
+then be the first refresh. If no eligible edition is ready after 45 seconds, the
+runtime refreshes the generic-safe screen. A board without a saved profile
+shows the generic-safe screen immediately. Only flash activation and frame reads share
 a lock. The panel streams the validated color planes with a small buffer and
 never waits for the network to publish. Expiry is derived from the displayed
 frame, so replacement metadata cannot extend different pixels already on screen.

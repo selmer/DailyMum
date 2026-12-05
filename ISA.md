@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 35/38
+progress: 38/41
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -100,7 +100,7 @@ Direction confirmed 2026-12-04 against the [specification and selected reference
 
 - [x] ISC-23: The iteration 2 render fits the selected three appointments beside an optional message. Probe: check the exact rendered overflow priorities and compare the programme and message pixels with and without the photo.
 - [x] ISC-24: The current eligible day photo overrides the eligible default. Probe: replace and clear the attachment of the same event in the synthetic publisher and compare photo-region bytes.
-- [x] ISC-25: Published photo pixels require approval bound to the exact source bytes and destination. Probe: mismatch and failed-read fixtures.
+- [x] ISC-25: Published photo pixels require approval bound to the exact destination and either the exact source bytes or the source's verified membership in an explicitly approved intake folder. Probe: mismatch, changed membership and failed-read fixtures.
 - [x] ISC-26: The new variant uses the existing v1 display envelope. Probe: header, planes, hashes and expired-message region regression checks.
 - [ ] ISC-27: The intended reader can read the new layout at the usual seat. Probe: physical panel acceptance under SC-001.
 - [x] ISC-28: The saved display profile receives the new agenda layout through the ordinary Kermit route, with no photo intake configured. Probe: restore the stock app, verify a matching old-route refresh, then match the new publisher's Drive frame to a completed panel refresh and verify consecutive scheduled publications.
@@ -125,7 +125,7 @@ The reader gets one familiar photo for the day without family having to upload a
 
 - [x] ISC-34: An unavailable photo never prevents a fresh agenda from being published. Falsifier: verify the complete photo box and agenda through an empty collection, later first approval, invalidation and a collection of repeatedly timing-out candidates.
 
-Anti-criteria: no redraw on refresh, no second default after invalidation on the same display day, and no change to publication approval or source privacy.
+Anti-criteria: no redraw on refresh, no second default after invalidation on the same display day, and no change to source privacy or the approved output destination.
 
 ## Wider Agenda Column Criteria
 
@@ -138,6 +138,12 @@ The reader can scan three appointments at a glance and see more of their origina
 - [x] ISC-37: The wider column preserves the date, photo and message hierarchy. Falsifier: compare both photo states and check message boundaries, palette, overflow notice and upper-area parity against the reference.
 
 - [ ] ISC-38: The revised agenda is readable from the usual seat. Falsifier: the specified physical observation probe falls below its threshold.
+
+- [x] ISC-39: The existing Kermit publication route serves the wider agenda layout at its established cadence. Falsifier: compare the running renderer, service settings and output binding before and after the replacement, then verify successive ordinary Drive editions and the new divider in the decoded live raster.
+
+- [x] ISC-40: A folder-level approval makes a newly added eligible photo selectable without a per-file approval. Falsifier: use synthetic Drive files to verify daily and standard intake, destination and parent isolation, pagination, the pinned daily default and invalidation during a download.
+
+- [x] ISC-41: The publisher converts eligible large phone JPEGs to the existing screen crop within the photo budget. Falsifier: a synthetic JPEG larger than 8 MiB and 16 megapixels fails to produce the 274 × 184 crop, or a source over the new download limit reaches the media request.
 
 Anti-criteria: no fixed character filter, title clipping, rewording, type smaller than the agreed size, or acknowledgement required from the reader.
 
@@ -179,10 +185,13 @@ Anti-criteria: no fixed character filter, title clipping, rewording, type smalle
 | ISC-32 | bash | Probe a random daily choice across refreshes, fresh publisher processes, ambiguous upload and midnight | one distinct default at most per display date | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-33 | bash | Probe the day photo override and removal | day photo overrides, original default returns | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-34 | bash | Decode editions through initially empty, later approved, invalidated and slow photo inputs | fresh agenda, no ineligible photo and no reservation after a scan times out | bun test nas/tests/agenda-photo.test.ts | literal |
-| ISC-35 | bash | Probe the measured title-width boundary and the raster gutter after time labels | titles measured at 328 and 330 px stay on one line, 331 px wraps, and labels clear the title area | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-35 | bash | Probe the 342 px title budget and the raster gutter after time labels | the production-font 341 px reference title stays on one line and timed and all-day labels clear at least 17 pixels before the title area | bun test nas/tests/agenda-photo.test.ts and isolated Kermit image fixture | literal |
 | ISC-36 | bash | Compare one- and two-line title scenarios and overflow | complete expected text and three rows | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-37 | bash | Compare the right column, photo states and decoded v1 variants | stable upper area, full reference message, unchanged safe frame | bun test nas/tests/agenda-photo.test.ts nas/tests/display-bundle.test.ts | literal |
 | ISC-38 | manual | Observe the installed e-ink layout at the usual seat | SC-005 physical acceptance | installed-panel observation | literal |
+| ISC-39 | manual | Compare live service identity, configured data mounts, cadence and decoded Drive editions | same route, stable five-minute publications and divider at x=478 | Kermit baseline, Compose log timestamps and public output readback | literal |
+| ISC-40 | bash | Publish from explicitly approved folders | photo works without a per-file approval and never crosses folders, destinations or inconsistent revisions | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-41 | bash | Inspect, download and resize a large synthetic JPEG under the shared deadline | eligible rendered crop succeeds and data over the hard cap never downloads | bun test nas/tests/agenda-photo.test.ts | literal |
 
 ## Decisions
 
@@ -213,7 +222,35 @@ Anti-criteria: no fixed character filter, title clipping, rewording, type smalle
 
 ## Status
 
-2026-12-05, feature 005 follow-up, ISC-35: the [title fitting regression](nas/tests/agenda-photo.test.ts) measured 328, 330 and 331 px with the deployment font. The current renderer passed the wrap and shared-line assertions, and temporary renderer copies at 320, 329 and 331 px failed the new check. This change adds verification only. The installed-panel observation remains open under ISC-38.
+2026-12-05, feature 005, ISC-39: the deployment candidate applied only the layout patch to Kermit's running renderer. The network-isolated candidate failed the reference fixture with one title fallback. The actual NAS font and renderer measured `Samen koffie drinken` at 341 px, and the raster ink spanned 335 px, against the 330 px fit limit. After the owner authorized external review of the renderer diff, the review provider returned an API error and the configured fallback was unavailable. The live container was left running and verified three publications at approximately 305-second intervals. Anonymous output readback verified the existing divider and all frame hashes. ISC-39 remains open.
+
+2026-12-05, feature 005 follow-up, ISC-35: the original title fitting regression measured 328, 330 and 331 px on the workstation. The renderer passed the wrap and shared-line assertions, and temporary renderer copies at 320, 329 and 331 px failed the check. The installed-panel observation remains open under ISC-38.
+
+2026-12-05, feature 005 recovery, ISC-35/39: the earlier width test fell back to a host font because its Debian font path did not exist on Fedora. An isolated image built from Kermit's deployed renderer passed the reference fixtures with the actual production font after widening the title budget to 342 px, moving the divider to x=478 and giving the 36 px message body 268 px. The raster preserved five clear pixels after the timed and all-day labels. The upper region, safe frame and validity boundaries matched the production baseline for the same synthetic inputs. Independent review of the revised renderer diff failed with the same provider error. The installed panel and live rollout remain open.
+
+2026-12-05, feature 005, ISC-39: the subsequent independent OpenAI review passed on the exact renderer diff used for the isolated Kermit candidate. The review covered only `nas/agenda-layout.ts` and reported no findings. The live rollout remains open.
+
+2026-12-05, feature 005 acceptance: the independent native-size raster comparison found the 5–7 px gap made the time and title read together. Match the reference’s minimum 17 px visual gap while keeping the title budget and time label height.
+
+2026-12-05, feature 005 revised acceptance: horizontal label scaling provided 19–21 px clear visual separation in the Kermit capture. The independent comparison passed against the reference. The isolated fixture showed three full appointments and the complete message, and the upper crop, safe frame and deadline bytes matched the original running image. A fresh independent code review passed on the full revised renderer diff.
+
+2026-12-05, feature 005 production cutover, ISC-39: Kermit switched to the approved renderer image. The service settings matched the baseline and the previous image and source were retained. Two ordinary editions at 12:07:25 and 12:12:30 CET were read back anonymously from the existing Drive binding. Each had all three frame hashes valid and the divider at x=478. The publications were 305.5 seconds apart, matching the prior cadence, with zero failed cycles between them. The 18 NAS tests passed with Kermit's font. Physical readability from the usual seat remains unobserved (ISC-38).
+
+2026-12-05, ISC-40: the principal approved folder-level photo publication for DailyMum’s two configured intake folders and the existing display destination. Placing an eligible file there expresses permission to publish its rendered photo. The day event remains the timing signal. The change removes the per-file workflow for opted-in folders while retaining byte-bound approvals for existing configurations.
+
+ISC-40 acceptance: the synthetic photo intake exercised both folder routes without file approvals, a wrong destination with zero requests, paginated default listing, a wrong parent, a move during download and a modified pinned default. The full 19-test NAS suite passed with Kermit's font and OpenAI independently approved the exact runtime diff. The folder approvals have not been activated in the live publisher.
+
+ISC-40 rollout criteria: install the folder intake with its dependent daily selection and read deadline support. The existing screen binding, NAS service configuration and wider renderer geometry must survive the cutover. The intended production mappers are the two existing private folders only. A matching existing default is retained for the current display day.
+
+ISC-40 rollout evidence: the exact six-file rollout diff passed OpenAI review and 12 isolated tests on Kermit. The production preview showed one default-folder JPEG above the existing size limit, and the previous live edition had no photo or daily pin to migrate. The production service was replaced, retained its prior settings, and the live configuration verified both destination-bound folder approvals. Consecutive ordinary editions at 13:10:57 and 13:16:01 CET were read back via the same binding, with the wider renderer and all three frame hashes valid. Both editions omitted the ineligible photo. The existing publication cadence remained approximately five minutes.
+
+ISC-41 decision: resize in memory on the NAS without changing Drive originals or the configured approval boundary. An existing JPEG measures 18,711,131 bytes and 7,429 × 4,953 pixels. A bounded 32 MiB transfer and JPEG decoder downsampling up to 64 megapixels cover that input. PNG retains its 16-megapixel decode limit.
+
+ISC-41 acceptance: before the change, a synthetic JPEG above 8 MiB was rejected. The synthetic Drive test now produces exactly 50,416 grayscale pixels from a 5,000 × 3,600 JPEG and skips media retrieval when the source exceeds 32 MiB. All 19 NAS tests passed. The isolated production-compatible image on Kermit rendered the existing 18.7 MB JPEG as an eligible default without posting an edition. The approved two-file OpenAI review identifies the rollout candidate. Production activation remains separate.
+
+ISC-41 rollout: install only the two reviewed source files on the existing Kermit route. Verify that the exact authorized crop reaches a fresh live edition, the daily selection survives the next publication, and service and publication settings match the baseline.
+
+ISC-41 rollout evidence: the prior image and two source files were retained. Kermit activated the reviewed image with the same service settings and an identical private publisher configuration. Two regular live editions at 13:28:29 and 13:33:35 CET reused the existing destination. In both editions the normal and programme-only photo crops matched the same locally decoded approved default at every pixel. The daily default remained pinned and all three frame hashes were valid. A matching physical refresh was not observed.
 
 2026-12-05, feature 005, ISC-35–37: [actual 800 × 480 capture](output/dailymum-005-implemented.png) independently compared with [the proposed reference](specs/005-widen-agenda-column/reference.png), with zero different pixels. The DejaVu Sans fixtures passed 1/2/1 title lines, a separate 40-character title, competing wraps, an overwide word, timed and all-day label clearance, overflow and the full reference message. Both upper-region baselines matched, and the safe frame and deadline fields were byte-identical across old and new v1 bundles. [The renderer tests](nas/tests/agenda-photo.test.ts) preserve the photo-slot and programme-only checks. ISC-38 remains unverified pending an authorized observation on the installed panel.
 

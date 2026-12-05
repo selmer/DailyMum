@@ -64,4 +64,4 @@ Deliver the three readable title rows and shared wrapping first. Then fit and va
 
 ## Phase 6: Convergence
 
-- [X] T011 Add a width-boundary regression in `nas/tests/agenda-photo.test.ts` with the NAS DejaVu Sans font. Assert the exact 330 px fit boundary, and render a pinned one-line title measured near that boundary, such as the 328 px fixture `Samen koffie drinken!!!`, to show that a regression to 320 px would be caught. Verify the title fits on one line and leaves the shared extra line available for the next appointment, per FR-001, SC-001 and T004 (partial)
+- [X] T011 Add a width-boundary regression in `nas/tests/agenda-photo.test.ts`. Check the 342 px fitting boundary and verify that a boundary-width title stays on one line, leaving the shared extra line for the next appointment. Run the fixture with Kermit's DejaVu Sans font to cover FR-001, SC-001 and T004 (partial)

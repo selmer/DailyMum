@@ -1,5 +1,9 @@
 # Research: Wider Agenda Column
 
+## Kermit typography check
+
+The initial reference used host-font measurements. Kermit's DejaVu Sans measured `Samen koffie drinken` at 341 px, and the 36 px word `boodschappen` at 266 px. The [layout contract](contracts/agenda-layout.md) records the resulting 342 px title budget and 268 px message budget. The first Kermit candidate left as little as five clear pixels ahead of the titles. Scaling the time labels horizontally to 86% kept their height and gave the timed sample a 19–21 px visual gap, which passed the independent reference comparison. The measurements below describe the initial reference.
+
 ## Widen the lower column and match the heading
 
 **Decision**: Move the title start from x=142 to x=132 and the divider from x=445 to x=475. Keep 13 px between the title measurement edge and the divider. Reuse 32 px for the programme heading and titles. Keep the existing bold timed labels, all-day label and title baselines.
