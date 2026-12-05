@@ -12,8 +12,8 @@ type Timing = { date?: string; dateTime?: string };
 type CalendarItem = { id?: string; summary?: string; start: Timing; end?: Timing; endTimeUnspecified?: boolean; status?: string };
 type Entry = { id: string; title: string; start: number; end: number; allDay: boolean };
 
-export function magick(args: string[], stdin?: Uint8Array) {
-  const result = Bun.spawnSync(["magick", ...args], { stdin, stderr: "pipe", timeout: 10000 });
+export function magick(args: string[], stdin?: Uint8Array, timeout = 10000) {
+  const result = Bun.spawnSync(["magick", ...args], { stdin, stderr: "pipe", timeout });
   if (result.exitCode !== 0) throw new Error("ImageMagick could not process the display image");
   return result.stdout;
 }
@@ -29,26 +29,43 @@ function joinTime(timing?: Timing) {
     const [, sign, hours, minutes] = name.match(/GMT([+-])(\d\d):(\d\d)/)!;
     return (sign === "+" ? 1 : -1) * (Number(hours) * 60 + Number(minutes)) * 60000;
   };
-  // The earlier offset selects the earlier repeated local time and advances a DST gap.
+  // Keep the earlier occurrence of repeated wall times.
   const early = zoneOffset(wall - dayMs);
   const candidate = wall - early;
-  return zoneOffset(candidate) === early || zoneOffset(wall + dayMs) > early
-    ? candidate : wall - zoneOffset(wall + dayMs);
+  if (zoneOffset(candidate) === early) return candidate;
+  const late = zoneOffset(wall + dayMs);
+  const adjusted = wall - late;
+  if (late <= early || zoneOffset(adjusted) === late) return adjusted;
+
+  // Neither offset maps back to this wall time. Use the first valid instant.
+  let low = adjusted;
+  let high = candidate;
+  while (high - low > 1) {
+    const midpoint = Math.floor((low + high) / 2);
+    if (zoneOffset(midpoint) === early) low = midpoint;
+    else high = midpoint;
+  }
+  return high;
 }
 
-export function photoPixels(bytes: Uint8Array) {
+export function photoPixels(bytes: Uint8Array, deadline = Infinity) {
   if (bytes.length > maxPhotoBytes) throw new Error("Photo is too large");
   const png = Buffer.from(bytes.subarray(0, 8)).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
   if (!png && !jpeg) throw new Error("Unsupported photo");
   const input = png ? "png:-[0]" : "jpeg:-[0]";
-  const [width, height] = magick(["identify", "-ping", "-format", "%w %h", input], bytes).toString().split(" ").map(Number);
+  const decode = (args: string[]) => {
+    const remaining = Math.min(10000, Math.floor(deadline - performance.now()));
+    if (remaining <= 0) throw new Error("Photo read timed out");
+    return magick(args, bytes, remaining);
+  };
+  const [width, height] = decode(["identify", "-ping", "-format", "%w %h", input]).toString().split(" ").map(Number);
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width * height > 16_000_000) throw new Error("Unsupported photo dimensions");
   const size = `${photoWidth}x${photoHeight}`;
-  const pixels = magick(["-limit", "memory", "128MiB", "-limit", "map", "128MiB", "-limit", "disk", "0",
+  const pixels = decode(["-limit", "memory", "128MiB", "-limit", "map", "128MiB", "-limit", "disk", "0",
     input, "-auto-orient", "-background", "white", "-alpha", "remove", "-alpha", "off", "-colorspace", "gray",
     "-resize", `${size}^`, "-gravity", "center", "-extent", size, "-dither", "FloydSteinberg", "-remap", "pattern:gray50",
-    "-depth", "8", "gray:-"], bytes);
+    "-depth", "8", "gray:-"]);
   if (pixels.length !== photoWidth * photoHeight) throw new Error("Unexpected decoded photo size");
   return pixels;
 }

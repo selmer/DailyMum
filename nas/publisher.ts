@@ -1,16 +1,16 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, open, readFile, rename, rm, stat } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { buildCalendarBundle, buildFixtureBundle } from "./display-bundle";
+import { buildCalendarBundle, buildFixtureBundle, displayDateAt, displayDayBounds } from "./display-bundle";
 import { publicationCalendarId, publicationSnapshot } from "./calendar-publication";
 import { assertPrivateToken, driveClient, fileIdPattern, type Destination } from "./drive-publisher";
-import { photoConfigFrom, readApprovedPhoto, type PhotoConfig } from "./photo-intake";
+import { isDailyDefault, photoConfigFrom, readApprovedPhoto, type DailyDefault, type PhotoConfig } from "./photo-intake";
 
 type Source = { kind: "synthetic"; variant?: "a" | "b" } | { kind: "calendar"; calendar: string; tokenFile: string };
 type Disclosure = { calendarId: string; fields: string[]; audience: string };
 type Config = { stateDir: string; source: Source; driveTokenFile?: string; intervalSeconds: number; disclosure?: Disclosure;
   layout?: "agenda-photo"; photo?: PhotoConfig };
-type State = { sequence: string; driveFile?: string; driveReady?: boolean; calendarBinding?: string };
+type State = { sequence: string; driveFile?: string; driveReady?: boolean; calendarBinding?: string; dailyDefault?: DailyDefault };
 type Action = "preview" | "init-drive" | "publish" | "watch";
 const displayFields = ["times", "titles", "messages"];
 
@@ -59,6 +59,7 @@ async function stateFrom(path: string): Promise<State> {
       (state.driveFile !== undefined && (typeof state.driveFile !== "string" || !fileIdPattern.test(state.driveFile))) ||
       (state.driveReady !== undefined && typeof state.driveReady !== "boolean") ||
       (state.calendarBinding !== undefined && (typeof state.calendarBinding !== "string" || !/^[a-f0-9]{64}$/.test(state.calendarBinding))) ||
+      (state.dailyDefault !== undefined && (!state.calendarBinding || !isDailyDefault(state.dailyDefault))) ||
       ((state.driveReady || state.calendarBinding) && !state.driveFile)) {
     throw new Error("The publisher state is invalid");
   }
@@ -106,7 +107,8 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
 
   if (action === "publish" && !state.driveReady) throw new Error("Initialize the Drive file before publishing");
   const start = new Date();
-  const epoch = BigInt(Math.floor(start.getTime() / 1000));
+  const seconds = Math.floor(start.getTime() / 1000);
+  const epoch = BigInt(seconds);
   const sequence = epoch > BigInt(state.sequence) ? epoch : BigInt(state.sequence) + 1n;
   const temporary = await mkdtemp(join(config.stateDir, ".cycle-"));
   try {
@@ -115,7 +117,7 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
     if (config.source.kind === "synthetic") {
       const fixture = join(temporary, "fixture.json");
       const at = (minutes: number) => ({ dateTime: new Date(start.getTime() + minutes * 60000).toISOString() });
-      const localDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(start);
+      const localDate = displayDateAt(seconds);
       const message = config.source.variant === "b" ? "Dit is de tweede testeditie." : "Dit is een test zonder privégegevens.";
       await Bun.write(fixture, JSON.stringify({ timeZone: "Europe/Amsterdam", items: [
         { id: "visit", summary: "Proefafspraak DailyMum", start: { date: localDate } },
@@ -126,27 +128,40 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
       const fixture = join(temporary, "publication-snapshot.json");
       const { dayPhoto, ...snapshot } = await publicationSnapshot(approvedCalendar ?? config.source.calendar,
         config.source.tokenFile, start, fetcher, newLayout);
-      const photo = config.photo && approvedCalendar && state.driveFile
-        ? await readApprovedPhoto(config.photo, dayPhoto, state.driveFile, fetcher) : undefined;
+      let photo;
+      if (config.photo && approvedCalendar && state.driveFile) {
+        // Leave room for building and publishing the agenda after photo intake.
+        const timeBeforeMidnight = displayDayBounds(seconds)[1] * 1000 - Date.now();
+        const photoBudgetMs = Math.min(15_000, config.intervalSeconds * 250, timeBeforeMidnight - 5_000);
+        photo = await readApprovedPhoto(config.photo, dayPhoto, state.driveFile,
+          { date: displayDateAt(seconds), selected: state.dailyDefault }, fetcher, photoBudgetMs);
+      }
       await Bun.write(fixture, JSON.stringify(snapshot));
       await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true, newLayout ? { photo: photo?.pixels } : undefined);
+      if (photo?.selection) state.dailyDefault = photo.selection;
     } else {
       await assertPrivateToken(config.source.tokenFile);
       await buildCalendarBundle(config.source.calendar, config.source.tokenFile, start.toISOString(), sequence, target);
     }
 
-    // Reserve the sequence durably before any outgoing write. An upload that
-    // timed out may have succeeded remotely, so retries must not reuse it.
     state.sequence = sequence.toString();
-    await saveState(config.stateDir, state);
     if (action === "preview") {
+      await saveState(config.stateDir, state);
       await rename(target, join(config.stateDir, "preview.bundle"));
       return { result: "local_preview", sequence: state.sequence };
     }
     const drive = await driveClient(config.driveTokenFile!, destination, calendarBinding, fetcher);
     const bytes = Buffer.from(await Bun.file(target).arrayBuffer());
-    if (bytes.readBigUInt64LE(56) <= BigInt(Math.floor(Date.now() / 1000))) throw new Error("Bundle expired before publish");
-    await drive.publish(state.driveFile!, bytes);
+    const assertFresh = () => {
+      if (bytes.readBigUInt64LE(56) <= BigInt(Math.floor(Date.now() / 1000))) throw new Error("Bundle expired before publish");
+    };
+    await drive.publish(state.driveFile!, bytes, async () => {
+      assertFresh();
+      // An ambiguous upload may have succeeded. Persist the choice and sequence
+      // together before sending the edition so that a retry keeps the same photo.
+      await saveState(config.stateDir, state);
+      assertFresh();
+    });
     return { result: "published_verified", sequence: state.sequence };
   } finally {
     await rm(temporary, { recursive: true, force: true });

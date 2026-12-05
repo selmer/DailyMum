@@ -320,3 +320,21 @@ They are deliberately independent of the unavailable board, OAuth and anonymous 
 All 43 tasks are initially unchecked. Story task counts: US1 6, US4 8, US2 6, US3 6;
 setup 4, foundation 9, final 4. No source files, accounts or services were created by generation.
 The task paths and CLI commands become real only during separately requested implementation.
+
+## Phase 8: Convergence
+
+- [ ] T067 Align the legacy Python renderer in `nas/src/dailymum/preview.py` with the corrected TypeScript renderer. The TypeScript bundle test already verifies that a synthetic Amsterdam `02:30` in the missing hour resolves to `03:00`, that the next edition omits the expired message, that explicit offsets keep their meaning, and that an offsetless repeated autumn time resolves to its earlier occurrence. Apply and verify the same policy for the Python renderer, per the family input contract and FR-008/SC-002 (contradicts)
+
+- [ ] T068 Make the display timezone configurable in the current private NAS publisher configuration, with Europe/Amsterdam as the default. Carry the chosen IANA timezone through the Calendar query, normalization, rendering and v1 deadlines in `nas/publisher.ts`, `nas/calendar-publication.ts`, `nas/display-bundle.ts` and the supported render paths. Test a second timezone with a host timezone that differs, local midnight and DST, while keeping existing configurations and the firmware bundle format usable, per FR-003, T005 and T015 (missing)
+
+- [ ] T069 Record private, redacted maintenance evidence from the current publisher for the last successful source validation, last verified publication and corresponding versions. Distinguish source, publication and readback failures, preserve the last successful markers through failure, and report unobserved retrieval and display as unknown. Exercise a ten-attempt mixed-outcome fixture in `nas/tests/publisher.test.ts`; keep tokens, personal text and source identifiers out of diagnostics, per FR-014, FR-016, SC-007 and T025 (partial)
+
+- [ ] T070 Complete the missing formal content acceptance cases using synthetic inputs on the configured source-to-display path. Cover appointment add/edit/cancel, message replacement/removal, empty-day versus failed read, missing ends, faithful text and separate publication/observed-refresh evidence. Consolidate the matrix in the US2/US3 or consolidated acceptance evidence and carry forward the adopted three-row layout, per SC-002, SC-005 and T033/T039/T042 (partial)
+
+- [ ] T071 Reconcile the G0–G4 evidence using the current firmware build and recorded device trials. Record exact panel/board identification, measured BUSY/sleep, firmware and flash identity, minimum free heap during staged TLS reception where measured, rejected updates and deadline evidence. Keep unmeasured reconnect, chair-side, continuous-power and stand/enclosure acceptance explicitly open, preserving the iteration-1 waiver. Any missing live measurement requires a separately authorized trial, per FR-011, FR-012, FR-017, SC-001/003/004, G0/G2/G4 and T003/T011/T013/T019/T027/T043 (partial)
+
+- [ ] T072 Expose and document a bounded configurable production device poll cadence in the existing ESP32 profile/runtime, retaining the current default for older profiles and preserving independent expiry scheduling and automatic retry. Verify both the NAS interval and changed device cadence on synthetic fixtures before any separately authorized device trial, per FR-009, the plan's update cadence and T005/T023 (partial)
+
+- [ ] T073 Record and pin the tested production NAS image inputs and actual Arduino-ESP32 toolchain, board selection and libraries used by the current sketch build. Verify the supported Docker and Arduino build paths reproduce a compatible NAS/firmware pair, per the plan's technical context and T004 (partial)
+
+- [ ] T074 Replace the hypothetical Docker subcommands and obsolete two-row guidance in `specs/001-daily-agenda-display/quickstart.md` with runnable steps for the current publisher, renderer and safe bundle inspection. Cross-check `nas/README.md` and clarify the family FAQ's **Privé** setting against the tested rule that private occurrences stay off the display, per FR-004, FR-009, FR-014 and T041 (partial)

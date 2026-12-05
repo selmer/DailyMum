@@ -1,5 +1,5 @@
 import { calendarScope } from "./calendar-setup";
-import { displayDayBounds } from "./display-bundle";
+import { displayDateAt, displayDayBounds } from "./display-bundle";
 import { fileIdPattern, refreshAccessToken } from "./drive-publisher";
 
 const zone = "Europe/Amsterdam";
@@ -32,9 +32,8 @@ export async function publicationSnapshot(calendar: string, token: string, now: 
   const id = publicationCalendarId(calendar);
   const bearer = await refreshAccessToken(token, calendarScope, fetcher);
   const [start, end] = displayDayBounds(Math.floor(now.getTime() / 1000));
-  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, dateStyle: "short" });
-  const localStart = date.format(start * 1000);
-  const localEnd = date.format(end * 1000);
+  const localStart = displayDateAt(start);
+  const localEnd = displayDateAt(end);
   const url = new URL("https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(id) + "/events");
   url.search = new URLSearchParams({
     timeZone: zone, singleEvents: "true", showDeleted: "false",

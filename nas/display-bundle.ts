@@ -19,9 +19,13 @@ function run(argv: string[], env = process.env) {
   return result.stdout;
 }
 
+export function displayDateAt(seconds: number) {
+  return dateFormat.format(seconds * 1000);
+}
+
 export function displayDayBounds(seconds: number) {
-  const today = dateFormat.format(seconds * 1000);
-  const sameDate = (time: number) => dateFormat.format(time * 1000) === today;
+  const today = displayDateAt(seconds);
+  const sameDate = (time: number) => displayDateAt(time) === today;
   // Amsterdam display days are 23–25 hours across DST. Find both midnights
   // in epoch seconds without assuming the offset at midday applies at midnight.
   function boundary(low: number, high: number, upperIsToday: boolean) {

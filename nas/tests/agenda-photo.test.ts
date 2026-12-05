@@ -1,11 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, setSystemTime, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildFixtureBundle } from "../display-bundle";
 import { renderAgenda, photoPixels } from "../agenda-layout";
-import { choosePhoto } from "../photo-intake";
+import { choosePhoto, readApprovedPhoto } from "../photo-intake";
 import { publicationSnapshot } from "../calendar-publication";
 import { calendarScope, driveScope, photoReaderScope } from "../calendar-setup";
 import { configFrom, workerAction } from "../publisher";
@@ -17,6 +17,53 @@ const now = "2026-12-01T10:00:00+01:00";
 const bounds = [Date.parse("2026-12-01T00:00:00+01:00"), Date.parse("2026-12-02T00:00:00+01:00")] as const;
 const photo = (size: string) => Bun.spawnSync(["magick", "-size", size, "gradient:black-white", "png:-"]).stdout;
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+async function publishInFreshProcess(path: string, instant: string, fetcher: typeof fetch) {
+  const replies = await mkdtemp(join(tmpdir(), "dailymum-worker-replies-"));
+  const worker = Bun.spawn([process.execPath, join(import.meta.dir, "fixtures/publish-in-process.ts"), path, instant, replies], {
+    stdout: "ignore", stderr: "ignore", signal: AbortSignal.timeout(8000),
+  });
+  let finished = false;
+  const exited = worker.exited.then(code => {
+    finished = true;
+    return code;
+  });
+  try {
+    for (let index = 0; !finished; index++) {
+      const requestPath = join(replies, `request-${index}.json`);
+      while (!finished && !(await Bun.file(requestPath).exists())) await Bun.sleep(5);
+      if (finished) break;
+      const request = await Bun.file(requestPath).json();
+      let reply;
+      try {
+        const response = await fetcher(request.url, {
+          method: request.method, headers: request.headers, redirect: request.redirect,
+          body: request.form === undefined
+            ? request.bytes === undefined ? undefined : Buffer.from(request.bytes, "base64")
+            : new URLSearchParams(request.form),
+        });
+        reply = { status: response.status, body: Buffer.from(await response.arrayBuffer()).toString("base64") };
+      } catch (error) {
+        reply = { error: String(error) };
+      }
+      const responseFile = join(replies, `reply-${index}.json`);
+      await Bun.write(responseFile + ".tmp", JSON.stringify(reply));
+      await rename(responseFile + ".tmp", responseFile);
+    }
+    const exit = await exited;
+    const result = Bun.file(join(replies, "result.json"));
+    if (!(await result.exists())) throw new Error(`Publisher subprocess exited with code ${exit}`);
+    const published = await result.json();
+    if (exit !== 0) throw new Error(published.error || `Publisher subprocess exited with code ${exit}`);
+    expect(published.result).toBe("published_verified");
+    expect(published.pid).not.toBe(process.pid);
+    return published.pid;
+  } finally {
+    worker.kill();
+    await worker.exited;
+    await rm(replies, { recursive: true, force: true });
+  }
+}
 
 test("agenda capacity, stable regions, and both photo orientations", async () => {
   for (const count of [0, 2, 3, 4]) {
@@ -33,9 +80,46 @@ test("agenda capacity, stable regions, and both photo orientations", async () =>
   for (const name of ["portrait.png", "landscape.png"]) {
     const bytes = await Bun.file(join(fixtures, name)).bytes();
     expect(photoPixels(bytes)).toHaveLength(274 * 184);
+    expect(() => photoPixels(bytes, 0)).toThrow("Photo read timed out");
   }
   const invalid = await Bun.file(join(fixtures, "invalid-photo.txt")).bytes();
   expect(() => photoPixels(invalid)).toThrow();
+});
+
+test("overflow keeps the all-day, ongoing and upcoming appointments in order beside the message", () => {
+  const timed = (summary: string, start: string, end: string) => ({
+    summary, start: { dateTime: `2026-12-01T${start}:00+01:00` }, end: { dateTime: `2026-12-01T${end}:00+01:00` },
+  });
+  const allDay = { summary: "Vrij", start: { date: "2026-12-01" }, end: { date: "2026-12-02" } };
+  const ongoing = timed("Koffie", "09:30", "10:30");
+  const upcoming = timed("Lunch", "12:00", "13:00");
+  const finished = timed("Ontbijt", "08:00", "09:00");
+  const note = timed("Bericht: Tot straks", "08:00", "11:00");
+  const input = { items: [upcoming, finished, ongoing, allDay, note] };
+  const image = photoPixels(photo("140x80"));
+  const capture = spyOn(Bun, "spawnSync");
+  try {
+    const plain = renderAgenda(input, Date.parse(now), bounds);
+    const illustrated = renderAgenda(input, Date.parse(now), bounds, image);
+    const layouts = capture.mock.calls.flatMap(([, options]) => {
+      const stdin = options?.stdin;
+      if (!Buffer.isBuffer(stdin)) return [];
+      const svg = stdin.toString();
+      return svg.startsWith("<svg") && svg.includes("Tot straks") ? [svg] : [];
+    });
+    expect(layouts).toHaveLength(2);
+    expect(layouts[1]).toBe(layouts[0]);
+    const svg = layouts[0];
+    expect([...svg.matchAll(/<text x="142" y="\d+" font-size="36"[^>]*>([^<]+)<\/text>/g)].map(([, title]) => title))
+      .toEqual(["Vrij", "Koffie", "Lunch"]);
+    expect(svg).toContain(">Meer afspraken vandaag</text>");
+    expect(svg).toMatch(/<text x="475" y="335" font-size="36"[^>]*>Tot straks<\/text>/);
+    expect(svg).not.toContain("Ontbijt");
+    const programmeStart = 221 * 800 * 4;
+    expect(illustrated.normal.subarray(programmeStart)).toEqual(plain.normal.subarray(programmeStart));
+    expect(illustrated.programme.subarray(programmeStart)).toEqual(plain.programme.subarray(programmeStart));
+    expect(illustrated.normal.subarray(0, programmeStart)).not.toEqual(plain.normal.subarray(0, programmeStart));
+  } finally { capture.mockRestore(); }
 });
 
 test("photo edition preserves v1 and clears only the message region", async () => {
@@ -83,39 +167,126 @@ test("exact destination and bytes gate day, default and no-photo transitions", a
   const images = new Map([["day", day], ["default", fallback]]);
   const approvals = [{ id: "day", hash: hash(day), destination: "display" }, { id: "default", hash: hash(fallback), destination: "display" }];
   const load = async (id: string) => images.get(id);
-  expect((await choosePhoto("day", ["default"], "display", approvals, load))?.kind).toBe("day");
-  expect((await choosePhoto(undefined, ["default"], "display", approvals, load))?.kind).toBe("default");
-  expect(await choosePhoto(undefined, [], "display", approvals, load)).toBeUndefined();
-  expect(await choosePhoto("day", ["default"], "wrong", approvals, load)).toBeUndefined();
+  const date = { date: "2026-12-01" };
+  expect((await choosePhoto("day", "display", approvals, load, date))?.kind).toBe("day");
+  expect((await choosePhoto(undefined, "display", approvals, load, date))?.kind).toBe("default");
+  expect(await choosePhoto(undefined, "display", [], load, date)).toBeUndefined();
+  expect(await choosePhoto("day", "wrong", approvals, load, date)).toBeUndefined();
   images.set("day", Buffer.from("new bytes"));
-  expect((await choosePhoto("day", ["default"], "display", approvals, load))?.kind).toBe("default");
+  expect((await choosePhoto("day", "display", approvals, load, date))?.kind).toBe("default");
 });
 
-test("the worker selects photos over read-only routes and keeps approvals out of the bundle", async () => {
+test("each approved default can win a draw and an ineligible candidate cannot", async () => {
+  const ids = ["originalDefault", "newDefault", "thirdDefault"];
+  const images = new Map(ids.map((id, i) => [id, photo(`${140 + i * 10}x80`)]));
+  const approvals = ids.map(id => ({ id, hash: hash(images.get(id)!), destination: "display" }));
+  const date = "2026-12-01";
+  const unreadable = { id: "corrupt", hash: hash(Buffer.from("bad")), destination: "display" };
+  for (const [index, id] of ids.entries()) {
+    const probed: string[] = [];
+    const draw = (size: number) => {
+      expect(size).toBe(4);
+      return index;
+    };
+    const chosen = await choosePhoto(undefined, "display", [...approvals, approvals[0], unreadable,
+      { ...approvals[0], id: "unapprovedHere", destination: "other" }], async candidate => {
+      probed.push(candidate);
+      return images.get(candidate);
+    }, { date, draw });
+    expect(chosen?.selection).toEqual({ date, fileId: id, sha256: hash(images.get(id)!) });
+    expect(probed).toEqual([id]);
+  }
+  const probed: string[] = [];
+  const chosen = await choosePhoto(undefined, "display", [unreadable, approvals[0]], async id => {
+    probed.push(id);
+    return images.get(id) ?? Buffer.from("bad");
+  }, { date, draw: () => 0 });
+  expect(chosen?.selection?.fileId).toBe(ids[0]);
+  expect(probed).toEqual(["corrupt", ids[0]]);
+});
+
+test("the shared photo deadline cancels in-flight authorization, metadata and media reads", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "dailymum-photo-deadline-"));
+  try {
+    const readerTokenFile = join(dir, "reader.json");
+    await writeFile(readerTokenFile, JSON.stringify({
+      type: "authorized_user", client_id: "synthetic", client_secret: "synthetic",
+      refresh_token: "synthetic", scopes: [photoReaderScope],
+    }), { mode: 0o600 });
+    const destination = "syntheticDestination";
+    const config = {
+      readerTokenFile, dayFolder: "syntheticDayFolder", defaultFolder: "syntheticDefaultFolder",
+      approvals: [{ id: "syntheticDefaultPhoto", hash: "0".repeat(64), destination }],
+    };
+    const stages = ["authorization", "metadata", "media"];
+    for (const [index, slowStage] of stages.entries()) {
+      const visited: string[] = [];
+      let canceled = false;
+      const fetcher: typeof fetch = Object.assign(async (request: Parameters<typeof fetch>[0], init?: RequestInit) => {
+        const url = new URL(String(request));
+        const stage = url.hostname === "oauth2.googleapis.com" ? "authorization"
+          : url.searchParams.has("alt") ? "media" : "metadata";
+        visited.push(stage);
+        if (stage !== slowStage) {
+          if (stage === "authorization") return Response.json({ access_token: "synthetic", scope: photoReaderScope });
+          return Response.json({ id: config.approvals[0].id, mimeType: "image/png", parents: [config.defaultFolder],
+            trashed: false, size: 1, capabilities: { canDownload: true } });
+        }
+        const signal = init!.signal!;
+        const aborted = () => new Promise<void>(resolve => {
+          if (signal.aborted) resolve();
+          else signal.addEventListener("abort", () => resolve(), { once: true });
+        }).then(() => { canceled = signal.aborted; });
+        if (stage === "media") return new Response(new ReadableStream({
+          async start(controller) {
+            await aborted();
+            controller.error(signal.reason);
+          },
+        }));
+        await aborted();
+        throw signal.reason;
+      }, { preconnect: fetch.preconnect });
+      expect(await readApprovedPhoto(config, undefined, destination, { date: "2026-04-02" }, fetcher, 150)).toBeUndefined();
+      expect(canceled).toBe(true);
+      expect(visited).toEqual(stages.slice(0, index + 1));
+    }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("the worker pins an approved daily default across retries, overrides and Amsterdam midnight", async () => {
   const dir = await mkdtemp(join(tmpdir(), "dailymum-photo-worker-"));
   try {
     const calendar = "display@group.calendar.google.com";
     const binding = hash(Buffer.from(calendar));
     const display = "syntheticDisplayFile1";
     const dayFolder = "syntheticDayFolder1", defaultFolder = "syntheticDefaultFolder1";
-    const dayId = "syntheticDayPhoto1", defaultId = "syntheticDefaultPhoto1";
+    const dayId = "syntheticDayPhoto1", replacementId = "syntheticDayPhoto2";
+    const defaultId = "syntheticDefaultPhoto1", nextId = "syntheticDefaultPhoto2";
     const calendarToken = join(dir, "calendar.json"), publishToken = join(dir, "output.json"), readerToken = join(dir, "reader.json");
     for (const [file, scope, refresh_token] of [[calendarToken, calendarScope, "calendar"],
       [publishToken, driveScope, "output"], [readerToken, photoReaderScope, "reader"]]) {
       await writeFile(file, JSON.stringify({ type: "authorized_user", client_id: "synthetic", client_secret: "synthetic", refresh_token, scopes: [scope] }), { mode: 0o600 });
     }
-    await writeFile(join(dir, "publisher.json"), JSON.stringify({ sequence: "0", driveFile: display, driveReady: true, calendarBinding: binding }));
-    const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam", dateStyle: "short" });
-    const today = date.format(Date.now());
-    const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
+    const path = join(dir, "publisher.json");
+    await writeFile(path, JSON.stringify({ sequence: "0", driveFile: display, driveReady: true, calendarBinding: binding }));
+    const today = "2026-03-29", tomorrow = "2026-03-30";
+    setSystemTime(new Date("2026-03-29T21:59:00Z")); // 23:59 in Amsterdam after the DST change.
     const files = new Map([[dayId, photo("80x110")], [defaultId, photo("180x90")]]);
+    const original = files.get(defaultId)!;
     const config = configFrom({ stateDir: dir, source: { kind: "calendar", calendar, tokenFile: calendarToken },
       driveTokenFile: publishToken, layout: "agenda-photo", disclosure: { audience: "anyone-with-link", calendarId: calendar, fields: ["times", "titles", "messages"] },
       photo: { readerTokenFile: readerToken, dayFolder, defaultFolder, approvals: [...files].map(([id, bytes]) => ({ id, hash: hash(bytes), destination: display })) } });
     let stage = "day";
+    let attachmentId = dayId;
+    let attached = true;
     let attachmentDate = today, attachmentEnd = tomorrow;
     let upload: Buffer | undefined;
     let uploads = 0;
+    let uploadFailed = false;
+    let unreadable = false;
+    let folderName = "DailyMum Standaardfoto";
+    let simulatedTime = 0;
+    let slowReads = 0;
     const loaded: string[] = [];
     const fetcher: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const url = new URL(String(input));
@@ -130,8 +301,13 @@ test("the worker selects photos over read-only routes and keeps approvals out of
         expect(auth).toBe("Bearer calendar");
         expect(url.searchParams.get("fields")).toContain("attachments(fileId,mimeType)");
         if (stage === "failure") return new Response(null, { status: 503 });
-        const attachment = { fileId: dayId, mimeType: "image/png", fileUrl: "https://outside.invalid/unused" };
-        const override = { id: "photo", summary: "Foto:", start: { date: attachmentDate }, end: { date: attachmentEnd }, attachments: [attachment] };
+        if (stage === "state-failure") {
+          await rename(path, path + ".fixture-backup");
+          await mkdir(path);
+        }
+        const attachment = { fileId: attachmentId, mimeType: "image/png", fileUrl: "https://outside.invalid/unused" };
+        const override = { id: "photo", summary: "Foto:", start: { date: attachmentDate }, end: { date: attachmentEnd },
+          attachments: attached ? [attachment] : [] };
         return Response.json({ accessRole: "reader", items: [
           { id: "agenda", summary: "Koffie", start: { date: attachmentDate }, attachments: [attachment] },
           ...(stage === "day" || stage === "outside" ? [override] : stage === "duplicate" ? [override, { ...override, id: "duplicate" }] : []),
@@ -140,18 +316,23 @@ test("the worker selects photos over read-only routes and keeps approvals out of
       }
       if (auth === "Bearer reader") {
         expect(init?.method).toBeUndefined();
-        if (url.pathname === "/drive/v3/files") {
-          expect(url.searchParams.get("q")).toContain(defaultFolder);
-          return Response.json({ files: stage === "none" ? [] : [{ id: defaultId }] });
+        if (stage === "slow") {
+          simulatedTime += 10_000;
+          setSystemTime(slowStart + simulatedTime);
+          slowReads++;
+          return new Response(null, { status: 504 });
         }
         const id = url.pathname.split("/").at(-1)!;
-        const image = files.get(id)!;
+        const image = files.get(id);
+        if (!image) return new Response(null, { status: 404 });
         if (url.searchParams.get("alt") === "media") {
           loaded.push(id);
+          if (id === defaultId && unreadable) return new Response(null, { status: 503 });
           return new Response(image);
         }
-        return Response.json({ id, mimeType: "image/png", parents: [id === dayId ? (stage === "outside" ? "outside" : dayFolder) : defaultFolder],
-          trashed: false, size: image.length, capabilities: { canDownload: true } });
+        const isDayAsset = id === dayId || id === replacementId;
+        return Response.json({ id, mimeType: "image/png", parents: [isDayAsset ? (stage === "outside" ? "outside" : dayFolder) : defaultFolder],
+          trashed: false, size: image.length, capabilities: { canDownload: true }, syntheticParentName: folderName });
       }
       expect(auth).toBe("Bearer output");
       if (url.pathname.endsWith("/permissions")) return Response.json({ permissions: [{ type: "user", role: "owner" }] });
@@ -159,11 +340,12 @@ test("the worker selects photos over read-only routes and keeps approvals out of
         expect(url.pathname).toBe(`/upload/drive/v3/files/${display}`);
         upload = Buffer.from(init.body as Buffer);
         uploads++;
+        if (uploadFailed) return new Response(null, { status: 503 });
         return Response.json({ id: display, size: upload.length });
       }
       if (url.searchParams.get("alt") === "media") return new Response(upload);
       return Response.json({ id: display, mimeType: "application/octet-stream", trashed: false, ownedByMe: true, isAppAuthorized: true,
-        capabilities: { canEdit: true }, appProperties: { dailymum: "approved-calendar-v1", calendarBinding: binding } });
+        capabilities: { canEdit: stage !== "output-denied" }, appProperties: { dailymum: "approved-calendar-v1", calendarBinding: binding } });
     }, { preconnect: fetch.preconnect });
 
     attachmentDate = "2026-03-29"; attachmentEnd = "2026-03-30";
@@ -174,18 +356,171 @@ test("the worker selects photos over read-only routes and keeps approvals out of
     expect(duplicate.items.map(item => item.id)).toEqual(["agenda"]);
     expect(JSON.stringify(duplicate)).not.toContain(dayId);
     attachmentDate = today; attachmentEnd = tomorrow;
-    const frames: string[] = [];
-    for (stage of ["day", "default", "outside", "none"]) {
-      expect((await workerAction(config, "publish", fetcher)).result).toBe("published_verified");
+    const photoRegion = () => {
       expect(upload?.length).toBe(288256);
       expect(upload?.includes(Buffer.from(dayId))).toBe(false);
-      frames.push(upload!.toString("hex", 64, 96));
-    }
-    expect(loaded).toEqual([dayId, defaultId, defaultId]);
-    expect(frames[1]).toBe(frames[2]);
-    expect(new Set(frames).size).toBe(3);
+      expect(upload?.includes(Buffer.from(replacementId))).toBe(false);
+      expect(upload?.includes(Buffer.from(defaultId))).toBe(false);
+      expect(upload?.includes(Buffer.from(hash(original), "hex"))).toBe(false);
+      return Buffer.concat([0, 48000].flatMap(plane => Array.from({ length: 184 }, (_, y) => {
+        const row = 256 + plane + (y + 20) * 100;
+        return upload!.subarray(row + 63, row + 98);
+      })));
+    };
+    const agendaRegion = () => {
+      const agenda = Buffer.from(upload!.subarray(256, 96_256));
+      for (const plane of [0, 48_000]) {
+        for (let y = 20; y < 204; y++) agenda.fill(0, plane + y * 100 + 63, plane + y * 100 + 98);
+      }
+      return agenda;
+    };
+    const publish = async () => {
+      expect((await workerAction(config, "publish", fetcher)).result).toBe("published_verified");
+      return photoRegion();
+    };
+    stage = "day";
+    const override = await publish();
+    expect((await Bun.file(path).json()).dailyDefault).toBeUndefined();
+    stage = "output-denied";
+    await expect(workerAction(config, "publish", fetcher)).rejects.toThrow("Unapproved Drive output file");
+    expect(uploads).toBe(1);
+    expect((await Bun.file(path).json()).dailyDefault).toBeUndefined();
+    stage = "default";
+    uploadFailed = true;
+    await expect(workerAction(config, "publish", fetcher)).rejects.toThrow("Drive request failed (HTTP 503)");
+    const originalRegion = photoRegion();
+    const pin = { date: today, fileId: defaultId, sha256: hash(original) };
+    expect((await Bun.file(path).json()).dailyDefault).toEqual(pin);
+    const failedSequence = upload!.readBigUInt64LE(24);
+    uploadFailed = false;
+    folderName = "DailyMum Standaardfoto's";
+    const nextPhoto = photo("80x140");
+    files.set(nextId, nextPhoto);
+    config.photo!.approvals.push({ id: nextId, hash: hash(nextPhoto), destination: display });
+    for (let cycle = 0; cycle < 3; cycle++) expect(await publish()).toEqual(originalRegion);
+    expect(upload!.readBigUInt64LE(24)).toBeGreaterThan(failedSequence);
+    await workerAction(config, "preview", fetcher);
+    expect((await Bun.file(path).json()).dailyDefault).toEqual(pin);
+    stage = "day";
+    expect(await publish()).toEqual(override);
+    expect(override).not.toEqual(originalRegion);
+    const replacement = photo("170x82");
+    files.set(replacementId, replacement);
+    attachmentId = replacementId;
+    config.photo!.approvals.push({ id: replacementId, hash: hash(original), destination: display });
+    expect(await publish()).toEqual(originalRegion);
+    config.photo!.approvals.push({ id: replacementId, hash: hash(replacement), destination: display });
+    const beforeReplacement = upload!.readBigUInt64LE(24);
+    const newOverride = await publish();
+    expect(upload!.readBigUInt64LE(24)).toBeGreaterThan(beforeReplacement);
+    expect(newOverride).not.toEqual(override);
+    expect(newOverride).not.toEqual(originalRegion);
+    expect(loaded.at(-1)).toBe(replacementId);
+    expect(upload!.includes(Buffer.from(hash(replacement), "hex"))).toBe(false);
+    attached = false;
+    expect(await publish()).toEqual(originalRegion);
+    attached = true;
+    attachmentId = dayId;
+    stage = "outside";
+    expect(await publish()).toEqual(originalRegion);
+    stage = "default";
+    unreadable = true;
+    const noPhoto = await publish();
+    expect(noPhoto.every(byte => byte === 0)).toBe(true);
+    unreadable = false;
+    files.set(defaultId, nextPhoto);
+    config.photo!.approvals.push({ id: defaultId, hash: hash(nextPhoto), destination: display });
+    expect(await publish()).toEqual(noPhoto);
+    files.set(defaultId, original);
+    expect(await publish()).toEqual(originalRegion);
+    files.delete(defaultId);
+    expect(await publish()).toEqual(noPhoto);
+    expect(loaded).not.toContain(nextId);
+    expect((await Bun.file(path).json()).dailyDefault).toEqual(pin);
+    setSystemTime(new Date("2026-03-29T22:00:00Z"));
+    attachmentDate = tomorrow; attachmentEnd = "2026-03-31";
+    const nextRegion = await publish();
+    expect(nextRegion).not.toEqual(noPhoto);
+    expect(nextRegion).not.toEqual(originalRegion);
+    expect((await Bun.file(path).json()).dailyDefault).toEqual({ date: tomorrow, fileId: nextId, sha256: hash(nextPhoto) });
+    setSystemTime(new Date("2026-03-29T21:59:30Z"));
+    attachmentDate = today; attachmentEnd = tomorrow;
+    expect(await publish()).toEqual(noPhoto);
+    setSystemTime(new Date("2026-03-29T22:01:00Z"));
+    expect(await publish()).toEqual(nextRegion);
+    const successfulUploads = uploads;
+    stage = "state-failure";
+    await expect(workerAction(config, "publish", fetcher)).rejects.toThrow(/EISDIR|ENOTDIR/);
+    await rm(path, { recursive: true });
+    await rename(path + ".fixture-backup", path);
     stage = "failure";
     await expect(workerAction(config, "publish", fetcher)).rejects.toThrow("Calendar publication read failed");
-    expect(uploads).toBe(4);
-  } finally { await rm(dir, { recursive: true, force: true }); }
-}, 15000);
+    expect(uploads).toBe(successfulUploads);
+
+    setSystemTime(new Date("2026-04-01T10:00:00Z"));
+    stage = "default";
+    attachmentDate = "2026-04-01";
+    const { dailyDefault, ...withoutSelection } = await Bun.file(path).json();
+    expect(dailyDefault).toBeDefined();
+    await Bun.write(path, JSON.stringify(withoutSelection));
+    const originalApprovals = config.photo!.approvals;
+    config.photo!.approvals = [];
+    files.delete(nextId);
+    expect(await publish()).toEqual(noPhoto);
+    expect((await Bun.file(path).json()).dailyDefault).toBeUndefined();
+    const emptyAgenda = agendaRegion();
+    expect(emptyAgenda.subarray(225 * 100, 324 * 100).some(byte => byte !== 0)).toBe(true);
+    files.set(nextId, nextPhoto);
+    expect(await publish()).toEqual(noPhoto);
+    expect((await Bun.file(path).json()).dailyDefault).toBeUndefined();
+    config.photo!.approvals.push({ id: nextId, hash: hash(nextPhoto), destination: display });
+    expect(await publish()).toEqual(nextRegion);
+    expect(agendaRegion()).toEqual(emptyAgenda);
+    expect((await Bun.file(path).json()).dailyDefault).toEqual({ date: attachmentDate, fileId: nextId, sha256: hash(nextPhoto) });
+
+    const slowStart = Date.parse("2026-04-02T10:00:00Z");
+    setSystemTime(slowStart);
+    attachmentDate = "2026-04-02";
+    stage = "slow";
+    config.photo!.approvals = Array.from({ length: 31 }, (_, index) =>
+      ({ id: `syntheticSlowPhoto${index}`, hash: hash(original), destination: display }));
+    const monotonic = spyOn(performance, "now").mockImplementation(() => simulatedTime);
+    try {
+      expect(await publish()).toEqual(noPhoto);
+      expect(agendaRegion().subarray(225 * 100, 324 * 100).some(byte => byte !== 0)).toBe(true);
+      expect(slowReads).toBe(2);
+      expect(upload!.readBigUInt64LE(56)).toBeGreaterThan(BigInt(Math.floor((slowStart + simulatedTime) / 1000)));
+      expect((await Bun.file(path).json()).dailyDefault.date).toBe("2026-04-01");
+    } finally {
+      monotonic.mockRestore();
+      config.photo!.approvals = originalApprovals;
+    }
+    stage = "default";
+    expect(await publish()).toEqual(nextRegion);
+    expect((await Bun.file(path).json()).dailyDefault.date).toBe("2026-04-02");
+
+    const processDate = "2026-04-03";
+    attachmentDate = processDate;
+    const processInstant = "2026-04-03T10:00:00Z";
+    const processConfig = join(dir, "worker-config.json");
+    await Bun.write(processConfig, JSON.stringify(config));
+    uploadFailed = true;
+    await expect(publishInFreshProcess(processConfig, processInstant, fetcher)).rejects.toThrow("Drive request failed (HTTP 503)");
+    expect(photoRegion()).toEqual(nextRegion);
+    const uncertainSequence = upload!.readBigUInt64LE(24);
+    expect((await Bun.file(path).json()).dailyDefault).toEqual({ date: processDate, fileId: nextId, sha256: hash(nextPhoto) });
+    uploadFailed = false;
+    files.set(defaultId, original);
+    const firstPid = await publishInFreshProcess(processConfig, processInstant, fetcher);
+    expect(photoRegion()).toEqual(nextRegion);
+    const completedSequence = upload!.readBigUInt64LE(24);
+    expect(completedSequence).toBeGreaterThan(uncertainSequence);
+    const restartedPid = await publishInFreshProcess(processConfig, processInstant, fetcher);
+    expect(restartedPid).not.toBe(firstPid);
+    expect(photoRegion()).toEqual(nextRegion);
+    expect(upload!.readBigUInt64LE(24)).toBeGreaterThan(completedSequence);
+  } finally {
+    setSystemTime();
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 25000);

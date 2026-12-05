@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 29/30
+progress: 32/34
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -75,7 +75,7 @@ family administration and no claim that a preview proves physical readability.
 - [x] ISC-10: Desktop consent produces an owner-only token consumable by the NAS reader. Falsifier: synthetic OAuth round trip with token-format readback.
 - [x] ISC-11: The synthetic producer emits the fixed v1 bundle layout. Falsifier: independent header, hash, and golden bit-order assertions.
 - [x] ISC-12: Each synthetic fallback frame contains only its permitted visual content. Falsifier: decoded frame comparison with the expected agenda variants.
-- [x] ISC-13: Encoded expiry matches the source freshness, display day, and message limits. Falsifier: decoded deadline assertions across a DST transition.
+- [x] ISC-13: Encoded expiry matches the source freshness, display day, and message limits. Falsifier: decode deadlines across DST and check that the active renderer clears offsetless spring-gap messages at the first valid instant.
 - [x] ISC-14: The worker produces a fresh v1 edition from a single snapshot. Falsifier: decode the freshness header from the container-produced bundle.
 - [x] ISC-15: The worker updates exactly one tagged synthetic Drive file. Falsifier: transport contract test with fixed same-ID readback.
 - [x] ISC-16: The worker never sends a real calendar bundle to the synthetic publication target. Falsifier: forbidden-source test with zero outgoing requests.
@@ -98,8 +98,8 @@ family administration and no claim that a preview proves physical readability.
 
 Direction confirmed 2026-12-04 against the [specification and selected reference](specs/002-expand-agenda-photo/spec.md#visual-reference). The build uses the reviewed specification and the principal's approval to resume.
 
-- [x] ISC-23: The iteration 2 render fits three ordinary appointments beside an optional message. Probe: compare the local reference preview with pixel fixtures at 800 × 480.
-- [x] ISC-24: An eligible day photo overrides the eligible default. Probe: synthetic publisher sequence day, default, none.
+- [x] ISC-23: The iteration 2 render fits the selected three appointments beside an optional message. Probe: check the exact rendered overflow priorities and compare the programme and message pixels with and without the photo.
+- [x] ISC-24: The current eligible day photo overrides the eligible default. Probe: replace and clear the attachment of the same event in the synthetic publisher and compare photo-region bytes.
 - [x] ISC-25: Published photo pixels require approval bound to the exact source bytes and destination. Probe: mismatch and failed-read fixtures.
 - [x] ISC-26: The new variant uses the existing v1 display envelope. Probe: header, planes, hashes and expired-message region regression checks.
 - [ ] ISC-27: The intended reader can read the new layout at the usual seat. Probe: physical panel acceptance under SC-001.
@@ -108,6 +108,24 @@ Direction confirmed 2026-12-04 against the [specification and selected reference
 - [x] ISC-30: The root GitHub README lets a family member add an appointment, a timed message, a day photo and a default photo, and explains how to clear each photo. Probe: trace each instruction against the current renderer, Calendar projection and photo policy, and verify the Markdown renders with working public and repository links and no private identifiers.
 
 Iteration 2 anti-criteria: no public source-photo permissions, no source metadata in the output, no unverified physical acceptance, and no new firmware format.
+
+## Daily Default Photo Criteria
+
+Lane: inline. Implementation reference: [the requested feature and its acceptance scenarios](specs/004-daily-default-photos/spec.md).
+
+Principal's request: “In plaats van 1 dagfoto zou ik van de standaardfoto map een standaardfotos map willen maken. Als er geen dagfoto is geuploaded dan random één foto pakken uit die map. Per dag 1 foto gebruiken.”
+
+The reader gets one familiar photo for the day without family having to upload a daily photo. The family can keep a collection in `DailyMum Standaardfoto's`, and an approved day photo still takes priority. The requested behaviour is specified in [feature 004](specs/004-daily-default-photos/spec.md).
+
+- [ ] ISC-31: The family can maintain multiple approved defaults in the renamed folder, with working instructions and the existing photo still eligible. Falsifier: follow the instructions against a renamed intake with an eligible legacy photo and verify it and the approved addition remain candidates.
+
+- [x] ISC-32: With no eligible day photo, one random eligible default is chosen per display day and remains the only default for that day. Falsifier: exercise candidate selection, repeated publications, a cold publisher process after an ambiguous upload, folder additions and local midnight with synthetic photos.
+
+- [x] ISC-33: An eligible day photo takes priority and removing it restores the same day's previously selected default, if still eligible. Falsifier: publish default, add a day photo, remove it and compare default identity.
+
+- [x] ISC-34: An unavailable photo never prevents a fresh agenda from being published. Falsifier: verify the complete photo box and agenda through an empty collection, later first approval, invalidation and a collection of repeatedly timing-out candidates.
+
+Anti-criteria: no redraw on refresh, no second default after invalidation on the same display day, and no change to publication approval or source privacy.
 
 ## Test Strategy
 
@@ -125,7 +143,7 @@ Iteration 2 anti-criteria: no public source-photo permissions, no source metadat
 | ISC-10 | bash | Desktop helper handles verified loopback callback | reader-compatible token at mode 0600 | bun test nas/tests/calendar-setup.test.ts | literal |
 | ISC-11 | bash | Bundle matches v1 layout | exact bytes and digests | bun test nas/tests/display-bundle.test.ts | literal |
 | ISC-12 | bash | Programme-only and generic-safe omit expired content | expected decoded pixels | bun test nas/tests/display-bundle.test.ts | literal |
-| ISC-13 | bash | Deadlines match source limits | seconds match fixture and DST cases | bun test nas/tests/display-bundle.test.ts | literal |
+| ISC-13 | bash | Deadlines match source limits, including nonexistent and repeated wall times | exact deadline and message-region removal | bun test nas/tests/display-bundle.test.ts | literal |
 | ISC-14 | bash | Worker renders a fresh v1 edition | matching header with conservative freshness | worker CLI and publisher unit test | literal |
 | ISC-15 | bash | Worker writes one authorized synthetic file | verified same-ID media update | bun test nas/tests/publisher.test.ts | literal |
 | ISC-16 | bash | Worker blocks real calendar publication | no outgoing request | bun test nas/tests/publisher.test.ts | literal |
@@ -135,14 +153,18 @@ Iteration 2 anti-criteria: no public source-photo permissions, no source metadat
 | ISC-20 | bash | Limit publication snapshot | only allowed fields from eligible events | bun test nas/tests/calendar-publication.test.ts | literal |
 | ISC-21 | bash | Keep synthetic and calendar destinations distinct | zero uploads when target marker differs | bun test nas/tests/publisher.test.ts | literal |
 | ISC-22 | bash | Keep the approved live edition refreshed | two increasing verified sequences from one Kermit service | Compose logs and live Drive readback | literal |
-| ISC-23 | bash | Validate the iteration 2 geometry | fixture fit and locally viewed pixels | bun test nas/tests/agenda-photo.test.ts | literal |
-| ISC-24 | bash | Select the eligible photo | day → default → none | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-23 | bash | Validate overflow selection and photo-independent agenda geometry | exact selected rows, overflow notice and stable programme and message pixels | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-24 | bash | Select the eligible photo through same-event attachment changes | approved A, reject unapproved B, approved B, then default on clear | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-25 | bash | Enforce asset and destination approval | no unauthorized photo pixels | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-26 | bash | Preserve v1 and message expiry | exact envelope and region checks | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-27 | manual | Observe the installed e-ink layout | SC-001 physical pass | physical panel and reader evidence | literal |
 | ISC-28 | bash | Restore the saved route and verify the layout rollout | old and new digest-matched panel refreshes and consecutive verified publications | ESP32 serial, exact Drive readback, and Compose logs | literal |
 | ISC-29 | bash | Connect the private production photo intake | both folders readable without edit rights and successive verified publications with no unapproved image | Drive ACL readback, Kermit config and worker logs | literal |
 | ISC-30 | bash | Check the family README against the active workflows | all four inputs, both photo removals, public viewing boundary and working links | Markdown render and source trace | literal |
+| ISC-31 | manual | Probe renamed existing intake and family instructions with existing and newly added approved photos | folder ID and access match, both approved photos remain eligible and instructions match | SC-005 local evidence and authorized Drive readback | literal |
+| ISC-32 | bash | Probe a random daily choice across refreshes, fresh publisher processes, ambiguous upload and midnight | one distinct default at most per display date | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-33 | bash | Probe the day photo override and removal | day photo overrides, original default returns | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-34 | bash | Decode editions through initially empty, later approved, invalidated and slow photo inputs | fresh agenda, no ineligible photo and no reservation after a scan times out | bun test nas/tests/agenda-photo.test.ts | literal |
 
 ## Decisions
 
@@ -172,6 +194,16 @@ Iteration 2 anti-criteria: no public source-photo permissions, no source metadat
 - D-auto-2026-12-02T19:29:50.047Z: Auto-resumed from complete to learn at 2026-12-02T19:29:50.047Z — iteration 4
 
 ## Status
+
+2026-12-05, feature 002 convergence, ISC-23–25: the NAS fixture captured the exact rendered overflow notice, selected the all-day, ongoing and upcoming entries in display order, and matched programme and message pixels with and without a photo. The normal publisher rejected the replacement's mismatched hash, accepted the newly approved attachment on the same event, then restored the existing default after the attachment was cleared. See [the synthetic acceptance tests](nas/tests/agenda-photo.test.ts). No new physical trial was performed, and the T017 waiver remains in effect.
+
+2026-12-05, ISC-13: the TypeScript agenda bundle now expires an offsetless spring-gap message at the first valid Amsterdam instant. The new bundle probe failed at 03:30 and passed at 03:00 after the fix. At 03:15 the normal and programme-only rasters match. The autumn fold and explicit offset still produce their distinct expected deadlines. See [the bundle test](nas/tests/display-bundle.test.ts). The separate Python renderer remains under T067.
+
+2026-12-05, convergence for ISC-32 and ISC-34: 14 Bun and 16 Python tests passed. The slow-source worker fixture failed at 31 candidate reads before the fix and passed at two after it; a separate test confirmed the shared deadline aborts an in-flight OAuth request or metadata read. Fresh Bun processes reused the same photo and increased the sequence after an ambiguous upload and after a successful publication. An initially empty date published the complete photo-free agenda, then selected a newly approved source without changing the agenda region. See [the worker fixture](nas/tests/agenda-photo.test.ts).
+
+2026-12-05, ISC-32–34: the normal worker path against synthetic Calendar and Drive passed decoded photo-region comparisons across repeated editions, worker re-entry, overrides, removed or changed bytes, and Amsterdam midnight. Denied destination and failed state write caused zero uploads. An uncertain upload retained the reserved photo. All 13 NAS Bun tests and 16 Python regressions passed. See [the worker fixture](nas/tests/agenda-photo.test.ts) and [the validation guide](specs/004-daily-default-photos/quickstart.md).
+
+2026-12-05, ISC-31: the local fixture kept the original folder ID and verified selection of the existing approved photo and a separately approved addition. The family instructions reflect the plural folder, multiple-photo workflow, approval, daily choice and override. Production folder name, ACL readback and matching device refresh remain pending authorized rollout.
 
 2026-12-05, ISC-30: the family README rendered as Markdown. Its appointment, message and photo instructions matched the production source rules. The two public Google links and the repository link were checked, and the README contains no private identifiers. See [the README](README.md).
 

@@ -192,10 +192,25 @@ SHA-256 of exactly the approved source bytes), and `destination` (the existing
 display file ID). An authorized operator records this approval explicitly for
 the link-readable rendition. Replace the approval when a source file changes.
 
-Keep one approved default JPEG or PNG in the private default folder. An approved
-image attached to a whole-day `Foto:` item takes priority and must be a direct
-child of the day folder. Remove that item or attachment to restore the default.
-With neither eligible source, the next successful update shows the agenda alone.
+Keep one or more approved JPEG or PNG files directly in the private
+`DailyMum Standaardfoto's` folder. An approved image attached to a whole-day
+`Foto:` item takes priority and must be a direct child of the day folder.
+Without an eligible day photo, the publisher randomly chooses one eligible
+default per Amsterdam display date. It saves that date and the exact approved
+revision in the private publisher state before uploading. Clearing an override
+restores the eligible daily default or allows the first default draw for the
+date. If the chosen revision is no longer eligible, publish the agenda without
+a photo until that revision is eligible again or the next display day starts.
+Photo intake shares one deadline across authorization, downloads and decoding.
+It gets at most 15 seconds or a quarter of the configured publication interval,
+whichever is shorter, and may get less near Amsterdam midnight. An expired
+search leaves the agenda photo-free and lets an unchosen date try again on
+the next cycle.
+
+For an authorized rollout, rename the existing default folder in place.
+Verify that its ID, access and existing photo approvals are preserved. See the
+[daily default rollout checks](../specs/004-daily-default-photos/quickstart.md#authorized-rollout-evidence)
+for local-day cutover, normal publication readback and rollback.
 
 After adding, replacing or removing a photo, allow the publisher to generate a
 new edition and the panel to finish its refresh interval. If the photo remains

@@ -16,7 +16,7 @@ export async function assertPrivateToken(path: string) {
   if (!details.isFile() || (details.mode & 0o077)) throw new Error("Token must be a private regular file");
 }
 
-export async function refreshAccessToken(path: string, expectedScope: string, fetcher: typeof fetch) {
+export async function refreshAccessToken(path: string, expectedScope: string, fetcher: typeof fetch, signal?: AbortSignal) {
   await assertPrivateToken(path);
   const credential = await Bun.file(path).json();
   if (credential.type !== "authorized_user" || !Array.isArray(credential.scopes) ||
@@ -24,8 +24,9 @@ export async function refreshAccessToken(path: string, expectedScope: string, fe
       ![credential.client_id, credential.client_secret, credential.refresh_token].every(v => typeof v === "string" && v.length)) {
     throw new Error("Expected a separate OAuth grant for the configured scope");
   }
+  const timeout = AbortSignal.timeout(15000);
   const refreshed = await fetcher("https://oauth2.googleapis.com/token", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
+    method: "POST", redirect: "error", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     body: new URLSearchParams({ client_id: credential.client_id, client_secret: credential.client_secret,
       refresh_token: credential.refresh_token, grant_type: "refresh_token" }),
   });
@@ -76,7 +77,7 @@ export async function driveClient(path: string, destination: Destination, calend
       }
     },
 
-    async publish(id: string, bundle: Buffer) {
+    async publish(id: string, bundle: Buffer, beforeUpload: () => Promise<void>) {
       if (!fileIdPattern.test(id) || bundle.length !== expectedBytes || bundle.toString("ascii", 0, 8) !== "DMUMEP01") {
         throw new Error("Invalid publish input");
       }
@@ -95,6 +96,7 @@ export async function driveClient(path: string, destination: Destination, calend
         }
       }
 
+      await beforeUpload();
       const update = await request(`/upload${route}?uploadType=media&fields=id,size`, {
         method: "PATCH", headers: { "Content-Type": mediaType }, body: bundle,
       });

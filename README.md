@@ -33,11 +33,13 @@ Gebruik een JPG- of PNG-bestand. Geef aan degene die het scherm beheert door wel
 2. Maak op de gewenste datum een afspraak met de titel `Foto:`. Kies de gedeelde agenda en vink **Hele dag** aan.
 3. Open **Meer opties** en voeg via het Google Drive-pictogram onder het beschrijvingsvak die ene foto als bijlage toe. Klik op **Opslaan**. [Hulp bij een bijlage toevoegen](https://support.google.com/calendar/answer/6192039?hl=nl)
 
-De dagfoto krijgt voorrang op de standaardfoto. Wil je hem eerder weghalen? Verwijder de bijlage of de `Foto:`-afspraak. Daarna verschijnt de standaardfoto weer, als die er is.
+De dagfoto krijgt voorrang. Wil je hem eerder weghalen? Verwijder de bijlage of de `Foto:`-afspraak. De gekozen standaardfoto keert terug als die nog beschikbaar en goedgekeurd is. Als er die dag nog geen standaardfoto is gekozen, kiest het scherm er dan één uit de map.
 
-### Standaardfoto
+### Standaardfoto’s
 
-Zet één foto in de gedeelde Drive-map **DailyMum Standaardfoto**. Die verschijnt op dagen zonder goedgekeurde dagfoto. Wil je wisselen? Verplaats de oude foto uit de map en zet de nieuwe erin. Zonder goedgekeurde foto in beide mappen toont het scherm alleen de agenda en eventueel een bericht.
+Zet een of meer JPG- of PNG-foto’s in de gedeelde Drive-map **DailyMum Standaardfoto's**. Geef per foto aan de beheerder door dat die via de schermlink zichtbaar mag zijn.
+
+Zonder goedgekeurde dagfoto kiest DailyMum willekeurig één goedgekeurde standaardfoto voor die dag. Na middernacht kan het dezelfde foto opnieuw kiezen. Haal je de gekozen standaardfoto weg, dan toont het scherm die dag de agenda en eventueel een bericht, tenzij er een dagfoto is.
 
 ## Een wijziging verschijnt niet
 

@@ -34,6 +34,34 @@ test("Amsterdam display-day boundaries include both DST transitions", () => {
   expect(displayDayBounds(unix("2026-12-01T00:00:00+01:00"))[0]).toBe(unix("2026-11-30T23:00:00Z"));
 });
 
+test("agenda messages expire at the first valid time after a spring gap and respect autumn offsets", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "dailymum-wall-time-"));
+  const input = join(directory, "fixture.json");
+  const output = join(directory, "edition.bundle");
+  async function edition(start: string, end: string, now: string) {
+    await Bun.write(input, JSON.stringify({ items: [{ summary: "Bericht: Test", start: { dateTime: start }, end: { dateTime: end } }] }));
+    await buildFixtureBundle(input, now, 7n, output, false, {});
+    return Buffer.from(await Bun.file(output).arrayBuffer());
+  }
+  try {
+    const start = "2026-03-29T01:30:00+01:00";
+    const end = "2026-03-29T02:30:00";
+    const beforeGap = await edition(start, end, "2026-03-29T01:55:00+01:00");
+    expect(beforeGap.readBigUInt64LE(48)).toBe(BigInt(unix("2026-03-29T03:00:00+02:00")));
+    expect(beforeGap.subarray(64, 96).equals(beforeGap.subarray(96, 128))).toBe(false);
+    const afterGap = await edition(start, end, "2026-03-29T03:15:00+02:00");
+    expect(afterGap.subarray(64, 96).equals(afterGap.subarray(96, 128))).toBe(true);
+
+    for (const [wallEnd, expected] of [
+      ["2026-10-25T02:30:00", "2026-10-25T02:30:00+02:00"],
+      ["2026-10-25T02:30:00+01:00", "2026-10-25T02:30:00+01:00"],
+    ]) {
+      const autumn = await edition("2026-10-25T01:30:00+02:00", wallEnd, "2026-10-25T02:00:00+02:00");
+      expect(autumn.readBigUInt64LE(48)).toBe(BigInt(unix(expected)));
+    }
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
 test("real fixture bundle has verified hashes, separate deadlines, and safe fallbacks in both layouts", async () => {
   const directory = await mkdtemp(join(tmpdir(), "dailymum-bundletest-"));
   const now = "2026-12-01T10:00:00+01:00";

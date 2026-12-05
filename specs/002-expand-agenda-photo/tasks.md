@@ -98,3 +98,9 @@ preview stays available. T019 records the tested operator workflow.
 1. Deliver the US1 MVP as a locally rendered, three-appointment layout, add the current receiver check, and validate on the installed panel when accessible.
 2. Verify US2 first with synthetic sources. Add authenticated photo intake after the authorized contract probe. Exercise the exact day-photo → default → photo-free sequence from the agreed specification.
 3. Keep release and production publication separately authorized. Record every unavailable service or physical check as unverified.
+
+## Phase 6: Convergence
+
+- [X] T020 Add a fixture in `nas/tests/agenda-photo.test.ts` that identifies the exact three visible appointments and their order from a four-entry mix including all-day, ongoing/upcoming and recently finished items. Assert the Dutch overflow notice and verify that the three selected rows and an ordinary message retain their readable sizes and regions with and without a photo, per FR-001, FR-002, SC-004, SC-005 and T004/T008 (partial)
+
+- [X] T021 Exercise the ordinary publisher with the same all-day `Foto:` event on one display date while its approved attachment changes from A to B, then is cleared. Compare decoded photo regions, prove that a mismatched approval cannot publish the replacement, and confirm the eligible default or photo-free agenda returns on the next successful update. Record matching device evidence only if a separate test session is authorized, and preserve the T017 readability waiver, per FR-003–FR-005, US2's independent test, SC-002/SC-003 and T010/T018 (partial)
