@@ -1,6 +1,7 @@
 const zone = "Europe/Amsterdam";
 const calendarDate = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, dateStyle: "short" });
 const clock = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const displayHour = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, hour: "2-digit", hourCycle: "h23" });
 const offset = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" });
 const dayMs = 86_400_000;
 const photoWidth = 274;
@@ -141,7 +142,8 @@ export function renderAgenda(source: { items: CalendarItem[] }, now: number, [st
   const date = new Intl.DateTimeFormat("nl-NL", { timeZone: zone, dateStyle: "long" }).format(now);
   const headingSize = 32;
   const dividerX = 478;
-  const base = [text(35, 57, "Vandaag is het", 36, true), text(35, 134, weekday, 65, true, red), text(35, 187, date, 40),
+  const base = [text(35, 57, "Vandaag is het", 36, true), text(35, 134, weekday, 65, true, red),
+    text(35, 187, `${date}, ${displayHour.format(now)} uur`, 33),
     `<path d="M22 221H778 M${dividerX} 231V462" fill="none" stroke="${red}" stroke-width="3"/>`,
     `<path d="M29 253h32v29H29z M29 261h32 M36 248v9 M54 248v9" fill="none" stroke="${red}" stroke-width="4" stroke-linecap="round"/>`,
     text(75, 280, "Vandaag:", headingSize, true)];

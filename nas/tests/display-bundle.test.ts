@@ -34,6 +34,45 @@ test("Amsterdam display-day boundaries include both DST transitions", () => {
   expect(displayDayBounds(unix("2026-12-01T00:00:00+01:00"))[0]).toBe(unix("2026-11-30T23:00:00Z"));
 });
 
+test("hour changes alter only the regular date row, while minute and repeated-hour editions retain their frames", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "dailymum-hour-bundle-"));
+  const input = join(directory, "fixture.json");
+  const output = join(directory, "edition.bundle");
+  let sequence = 0n;
+  async function edition(now: string) {
+    await buildFixtureBundle(input, now, ++sequence, output, false, {});
+    return Buffer.from(await Bun.file(output).arrayBuffer());
+  }
+  try {
+    await Bun.write(input, JSON.stringify({ items: [] }));
+    const first = await edition("2026-09-10T09:05:00+02:00");
+    const sameHour = await edition("2026-09-10T09:59:00+02:00");
+    const nextHour = await edition("2026-09-10T10:00:00+02:00");
+    expect(sameHour.readBigUInt64LE(24)).toBe(first.readBigUInt64LE(24) + 1n);
+    expect(sameHour.subarray(64, 160)).toEqual(first.subarray(64, 160));
+    expect(nextHour.subarray(64, 128)).not.toEqual(first.subarray(64, 128));
+    expect(nextHour.subarray(128, 160)).toEqual(first.subarray(128, 160));
+    expect(nextHour.readBigUInt64LE(56)).toBe(BigInt(unix("2026-09-10T12:00:00+02:00")));
+    for (const offset of [256, 96256, 256 + 48000, 96256 + 48000]) {
+      expect(nextHour.subarray(offset, offset + 14500)).toEqual(first.subarray(offset, offset + 14500));
+      expect(nextHour.subarray(offset + 20400, offset + 48000)).toEqual(first.subarray(offset + 20400, offset + 48000));
+    }
+    const firstTwo = await edition("2026-10-25T02:59:00+02:00");
+    const repeatedTwo = await edition("2026-10-25T02:00:00+01:00");
+    expect(repeatedTwo.subarray(64, 160)).toEqual(firstTwo.subarray(64, 160));
+
+    for (const [before, after] of [
+      ["2026-09-10T23:59:00+02:00", "2026-09-11T00:00:00+02:00"],
+      ["2026-03-29T01:59:00+01:00", "2026-03-29T03:00:00+02:00"],
+    ]) {
+      const old = await edition(before);
+      const fresh = await edition(after);
+      expect(fresh.subarray(64, 128)).not.toEqual(old.subarray(64, 128));
+      expect(fresh.subarray(128, 160)).toEqual(old.subarray(128, 160));
+    }
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
 test("agenda messages expire at the first valid time after a spring gap and respect autumn offsets", async () => {
   const directory = await mkdtemp(join(tmpdir(), "dailymum-wall-time-"));
   const input = join(directory, "fixture.json");

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildFixtureBundle } from "../display-bundle";
+import { buildFixtureBundle, displayDayBounds } from "../display-bundle";
 import { magick, maxPhotoBytes, renderAgenda, photoPixels } from "../agenda-layout";
 import { choosePhoto, photoConfigFrom, readApprovedPhoto } from "../photo-intake";
 import { publicationSnapshot } from "../calendar-publication";
@@ -66,10 +66,12 @@ async function publishInFreshProcess(path: string, instant: string, fetcher: typ
   }
 }
 
-function renderWithLayout(items: Parameters<typeof renderAgenda>[0]["items"], pixels?: Uint8Array) {
+function renderWithLayout(items: Parameters<typeof renderAgenda>[0]["items"], pixels?: Uint8Array, instant = now) {
   const capture = spyOn(Bun, "spawnSync");
   try {
-    const render = renderAgenda({ items }, Date.parse(now), bounds, pixels);
+    const time = Date.parse(instant);
+    const [dayStart, dayEnd] = displayDayBounds(Math.floor(time / 1000));
+    const render = renderAgenda({ items }, time, [dayStart * 1000, dayEnd * 1000], pixels);
     const layouts = capture.mock.calls.flatMap(([, options]) => {
       const stdin = options?.stdin;
       if (!Buffer.isBuffer(stdin)) return [];
@@ -80,6 +82,37 @@ function renderWithLayout(items: Parameters<typeof renderAgenda>[0]["items"], pi
     return { ...render, svg: layouts.at(-1)! };
   } finally { capture.mockRestore(); }
 }
+
+test("the full Dutch date and hour fit beside the photo in both agenda frames", async () => {
+  const [appointment, , , note] = wider.items;
+  const ordinary = renderWithLayout([appointment, note]);
+  expect(ordinary.svg).toMatch(/<text x="35" y="187" font-size="33"[^>]*>1 december 2026, 10 uur<\/text>/);
+  expect(ordinary.normal).not.toEqual(ordinary.programme);
+
+  const portrait = photoPixels(await Bun.file(join(fixtures, "portrait.png")).bytes());
+  for (const pixels of [undefined, portrait]) {
+    const render = renderWithLayout([], pixels, "2026-09-10T00:00:00+02:00");
+    expect(render.svg).toMatch(/<text x="35" y="187" font-size="33"[^>]*>10 september 2026, 00 uur<\/text>/);
+    for (let y = 145; y < 204; y++) {
+      const gap = render.normal.subarray((y * 800 + 496) * 4, (y * 800 + 508) * 4);
+      if (gap.some(channel => channel !== 255)) throw new Error(`The date line enters the photo gap at row ${y}`);
+    }
+  }
+});
+
+test("the date line uses Amsterdam's hour at midnight and both clock changes", () => {
+  const cases = [
+    ["2026-09-10T21:59:00Z", "10 september 2026, 23 uur"],
+    ["2026-09-10T22:00:00Z", "11 september 2026, 00 uur"],
+    ["2026-03-29T00:59:00Z", "29 maart 2026, 01 uur"],
+    ["2026-03-29T01:00:00Z", "29 maart 2026, 03 uur"],
+    ["2026-10-25T00:59:00Z", "25 oktober 2026, 02 uur"],
+    ["2026-10-25T01:00:00Z", "25 oktober 2026, 02 uur"],
+  ];
+  for (const [instant, label] of cases) {
+    expect(renderWithLayout([], undefined, instant).svg).toContain(`>${label}</text>`);
+  }
+});
 
 function agendaTitles(svg: string) {
   return [...svg.matchAll(/<text x="132" y="\d+" font-size="32"[^>]*>([^<]+)<\/text>/g)].map(([, title]) => title);

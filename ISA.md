@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 38/41
+progress: 39/43
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -147,6 +147,40 @@ The reader can scan three appointments at a glance and see more of their origina
 
 Anti-criteria: no fixed character filter, title clipping, rewording, type smaller than the agreed size, or acknowledgement required from the reader.
 
+## Hour on the Date Line Criteria
+
+The reader can tell the current local hour at a glance while the panel stays quiet. See [feature 006](specs/006-show-current-hour/spec.md).
+
+- [x] ISC-42: The complete Dutch date and zero-padded local hour fit on one readable line in both regular layouts, separated by a comma and one space. Falsifier: the separator is missing, the longest label overlaps or clips in either photo state, or an installed-panel observation fails to read it at the usual distance.
+
+- [ ] ISC-43: Hour changes appear within 12 minutes in normal operation without creating minute-driven panel refreshes. Falsifier: a two-hour hardware trace exceeds the latency or refresh-count targets, violates the panel rest interval, or changes the existing stale-data behavior.
+
+Feature 006 planning uses a fixed 34 px date line. The representative Kermit-font measurement fits the 461 px budget. The 12-minute end-to-end target remains unverified because the publish and retrieval loops each sleep after their work completes, and a late poll can miss the first new-hour edition. See [the plan](specs/006-show-current-hour/plan.md).
+
+Feature 006 implementation reproduces the missing hour and unchanged hour-boundary raster against the old renderer before applying the date-line change. The normal and programme-only frames inherit the same Amsterdam hour from the existing snapshot instant.
+
+Feature 006 digital acceptance passed on 2026-12-05. The exact Kermit DejaVu Sans font fit 8,760 date and hour strings, with a maximum measured width of 459 px. Isolated Kermit rasters with and without a photo changed only the date row, ending at x=491 with 16 clear columns before the photo. The v1 timestamps and safe frames matched the baseline. The 22 NAS tests, four candidate tests and independent OpenAI review passed. The candidate captures were independently inspected. The installed-panel observation and live-hour cadence remain unverified, so ISC-42 and ISC-43 stay open.
+
+Feature 006 rollout probe: deploy the one reviewed renderer file and compare the ordinary Drive edition's date row in both visible frames with the hour of its captured instant. Check the existing destination, configuration, frame digests and consecutive publications. Installed-panel timing requires matched device telemetry.
+
+Feature 006 cutover: Kermit activated the reviewed renderer, with the previous image and source retained for rollback. The service settings and private configuration matched the baseline. The first regular Drive edition verified the Dutch date and hour in both visible frames, with all three frame hashes valid and the safe frame unchanged.
+
+Feature 006 installed-panel trace: for the first live edition captured at 15:15:09 CET, the ESP32 selected the normal frame with the exact digest from the independent Drive readback. The refresh completed at 15:17:44 CET. This proves an update through the ordinary route. Natural hour boundaries and reading distance require separate observations.
+
+Feature 006 steady-hour readback: the 15:15:15 and 15:20:22 CET publications advanced their sequences while keeping all three frame digests identical. Both regular frames read `5 december 2026 15 uur`. At 15:27:21 CET the ESP32 reported unchanged Drive rasters and made no panel refresh at that poll.
+
+Feature 006 first natural boundary: Kermit published at 16:01:14 CET. The independent Drive readback verified `5 december 2026 16 uur` at 16:01:26 CET. The ESP32 selected the same normal frame and completed refresh at 16:03:48 CET, 228 seconds after the boundary. Seven unchanged polls immediately before that refresh caused no redraw.
+
+Feature 006 second natural boundary: Kermit published at 17:02:29 CET. The independent Drive readback verified `5 december 2026 17 uur` at 17:02:58 CET. The ESP32 selected the same normal frame and completed refresh at 17:05:13 CET, 313 seconds after the boundary. Both regular frames matched their previous edition outside the date line, and the safe frame stayed identical. The panel skipped 11 unchanged polls between the two hour-driven refreshes and rested for 3,647.352 seconds from the first completion to the second start. The next unchanged poll also caused no refresh. Both observed transitions met the 12-minute target. Neither exercised a poll that narrowly missed the first new-hour edition. The passive run did not exercise a live message change or expiry recovery.
+
+Feature 006 punctuation follow-up: the date line uses a comma and one space before the hour. The fixed date-line size is 33 px: the longest of 8,760 representative labels measures 456 px within the 461 px fitting budget, compared with 470 px at 34 px. The NAS suite passed all 22 tests.
+
+Feature 006 punctuation rollout: OpenAI approved the one-line renderer diff against the previous live source. Native Kermit candidate rasters ended at x=488 with or without a photo and matched the previous image outside the date row. Kermit published `6 december 2026, 00 uur` in both regular frames, with the safe frame unchanged. The installed ESP32 reported the same normal frame digest and completed the refresh at 00:25:30 CET on 2026-12-06.
+
+Feature 006 reading acceptance: on 2026-12-06 the principal confirmed “De zichtbaarheid is goed” for the installed display. The long-label stress case is covered by the native raster measurement. No special long-label edition was displayed for the physical confirmation.
+
+Feature 006 isolated receiver trial: no spare ESP32 was attached. A host test exercised the production receiver and the runtime `tick()` with six synthetic v1 bundles, a simulated clock, RAM storage and a panel driver stand-in. Each ordinary loop waited 300 seconds after a modeled seven seconds of work. The poll one second before the first new-hour publication kept the old hour. The subsequent poll completed the `15 uur` refresh at +663.233 seconds with the observed 37.233-second panel duration as an input. An unchanged edition advanced the displayed sequence and deadline without a redraw, and an older sequence was rejected. A new message kept `15 uur`, then the programme-only frame replaced it before expiry. The generic warning completed before the programme deadline, an expired edition was rejected, and a fresh edition recovered to `17 uur` after the 180-second rest. Seven existing publisher, bundle and firmware-startup tests also passed. The late-poll and expiry timing estimates are host results; the corresponding ESP32 hardware trace remains open under ISC-43.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to |
@@ -192,6 +226,8 @@ Anti-criteria: no fixed character filter, title clipping, rewording, type smalle
 | ISC-39 | manual | Compare live service identity, configured data mounts, cadence and decoded Drive editions | same route, stable five-minute publications and divider at x=478 | Kermit baseline, Compose log timestamps and public output readback | literal |
 | ISC-40 | bash | Publish from explicitly approved folders | photo works without a per-file approval and never crosses folders, destinations or inconsistent revisions | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-41 | bash | Inspect, download and resize a large synthetic JPEG under the shared deadline | eligible rendered crop succeeds and data over the hard cap never downloads | bun test nas/tests/agenda-photo.test.ts | literal |
+| ISC-42 | manual | Render the date and hour across photo states and check the installed panel | same row without clipping or overlap, readable from the usual seat | synthetic raster and physical observation | literal |
+| ISC-43 | manual | Observe successive hour changes on the ordinary route | at most one time-only refresh each hour and visible update within 12 minutes in normal operation | time-controlled editions and installed ESP32 refresh trace | literal |
 
 ## Decisions
 
