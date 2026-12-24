@@ -23,14 +23,27 @@ if (network) await copyFile(join(import.meta.dir, "panel-network-clock.h"), join
 if (runtime) {
   await copyFile(join(import.meta.dir, "drive_probe/bundle-http.h"), join(sketch, "bundle-http.h"));
   await copyFile(join(import.meta.dir, "runtime-startup.h"), join(sketch, "runtime-startup.h"));
+  for (const header of ["runtime-wifi.h", "runtime-bluetooth.h", "runtime-pairing-frame.h"]) {
+    await copyFile(join(import.meta.dir, header), join(sketch, header));
+  }
 }
 await copyFile(join(import.meta.dir, "drive_probe/receiver.h"), join(sketch, "receiver.h"));
 await buildFixtureBundle(join(import.meta.dir, "../tests/fixtures/example-calendar.json"), "2026-12-01T10:00:00+01:00", 1n, bundle);
 const bytes = (await Bun.file(bundle).bytes()).subarray(192256);
 if (bytes.length !== 96000) throw new Error("Missing generic-safe boot frame");
-const rows: string[] = [];
-for (let start = 0; start < bytes.length; start += 24) {
-  rows.push(Array.from(bytes.subarray(start, start + 24), byte => `0x${byte.toString(16).padStart(2, "0")}`).join(", "));
+const runs: number[] = [];
+for (let start = 0; start < bytes.length;) {
+  const value = bytes[start];
+  let count = 1;
+  while (count < 255 && start + count < bytes.length && bytes[start + count] === value) count++;
+  runs.push(count, value);
+  start += count;
 }
-await Bun.write(join(sketch, "boot_frame.h"), `#pragma once\nstatic const uint8_t bootFrame[] PROGMEM = {\n${rows.join(",\n")}\n};\n`);
+const frame = runtime ? runs : bytes;
+const rows: string[] = [];
+for (let start = 0; start < frame.length; start += 24) {
+  rows.push(Array.from(frame.slice(start, start + 24), byte => `0x${byte.toString(16).padStart(2, "0")}`).join(", "));
+}
+const arrayName = runtime ? "bootFrameRuns" : "bootFrame";
+await Bun.write(join(sketch, "boot_frame.h"), `#pragma once\nstatic const uint8_t ${arrayName}[] PROGMEM = {\n${rows.join(",\n")}\n};\n`);
 console.log(`Prepared panel sketch at ${sketch}`);

@@ -8,6 +8,7 @@ namespace receiver {
 using namespace dailymum;
 constexpr char activePath[] = "/bench-active.v1";
 constexpr char stagePath[] = "/bench-stage.v1";
+constexpr char candidatePath[] = "/wifi-candidate.v1";
 uint8_t black[planeBytes];
 uint8_t red[chunkBytes];
 Header active{};
@@ -39,24 +40,24 @@ bool begin() {
   if (!LittleFS.begin() && (!erasedPartition() || !LittleFS.begin(true))) return false;
   if (LittleFS.totalBytes() < 2 * bundleBytes) return false;
   if (LittleFS.exists(stagePath) && !LittleFS.remove(stagePath)) return false;
+  if (LittleFS.exists(candidatePath) && !LittleFS.remove(candidatePath)) return false;
   hasActive = loadFile(activePath, active);
   if (LittleFS.exists(activePath) && !hasActive) return false;
   mounted = true;
   return true;
 }
 
-enum class Result { activated, unchanged, rejectedHeader, rejectedOrder, rejectedBody, storageError };
+enum class Result { activated, unchanged, verified, rejectedHeader, rejectedOrder, rejectedBody, storageError };
 
 template <typename Reader, typename Publish>
-Result receive(uint64_t now, Reader read, Publish publish) {
+Result receive(uint64_t now, Reader read, Publish publish, bool setupCandidate = false) {
   uint8_t raw[headerBytes];
   Header candidate{};
   if (!read(raw, sizeof(raw)) || !parseHeader(raw, bundleBytes, now, candidate) || candidate.programme <= now) return Result::rejectedHeader;
   if (hasActive && (candidate.sequence < active.sequence ||
       (candidate.sequence == active.sequence && memcmp(candidate.digest, active.digest, 32) != 0))) return Result::rejectedOrder;
-
   const bool sameFrames = hasActive && memcmp(candidate.frames, active.frames, sizeof(active.frames)) == 0;
-  if (sameFrames) {
+  if (sameFrames && !setupCandidate) {
     if (!verifyFrames(candidate, black, red, read)) return Result::rejectedBody;
     return publish(candidate, false) ? Result::unchanged : Result::storageError;
   }
@@ -79,7 +80,7 @@ Result receive(uint64_t now, Reader read, Publish publish) {
     LittleFS.remove(stagePath);
     return Result::storageError;
   }
-  return Result::activated;
+  return setupCandidate ? Result::verified : Result::activated;
 }
 
 bool activate(const Header &header, bool changed) {

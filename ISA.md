@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 39/43
+progress: 44/48
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -105,7 +105,7 @@ Direction confirmed 2026-12-04 against the [specification and selected reference
 - [ ] ISC-27: The intended reader can read the new layout at the usual seat. Probe: physical panel acceptance under SC-001.
 - [x] ISC-28: The saved display profile receives the new agenda layout through the ordinary Kermit route, with no photo intake configured. Probe: restore the stock app, verify a matching old-route refresh, then match the new publisher's Drive frame to a completed panel refresh and verify consecutive scheduled publications.
 - [x] ISC-29: The ordinary publisher has dedicated private day and default intake folders with read-only access for the designated account. Probe: verify exact folder ACLs, the reader grant from Kermit, an empty approval list, and successive verified publications on the existing output.
-- [x] ISC-30: The root GitHub README lets a family member add an appointment, a timed message, a day photo and a default photo, and explains how to clear each photo. Probe: trace each instruction against the current renderer, Calendar projection and photo policy, and verify the Markdown renders with working public and repository links and no private identifiers.
+- [x] ISC-30: The root GitHub README links to the public DailyMum example and lets a family member add an appointment, a timed message, a day photo and a default photo, and explains how to clear each photo. Probe: trace each instruction against the current renderer, Calendar projection and photo policy, and verify the rendered introduction links to https://dailymum.vanalten.net/ with working public and repository links and no private identifiers.
 
 Iteration 2 anti-criteria: no public source-photo permissions, no source metadata in the output, no unverified physical acceptance, and no new firmware format.
 
@@ -181,6 +181,18 @@ Feature 006 reading acceptance: on 2026-12-06 the principal confirmed “De zich
 
 Feature 006 isolated receiver trial: no spare ESP32 was attached. A host test exercised the production receiver and the runtime `tick()` with six synthetic v1 bundles, a simulated clock, RAM storage and a panel driver stand-in. Each ordinary loop waited 300 seconds after a modeled seven seconds of work. The poll one second before the first new-hour publication kept the old hour. The subsequent poll completed the `15 uur` refresh at +663.233 seconds with the observed 37.233-second panel duration as an input. An unchanged edition advanced the displayed sequence and deadline without a redraw, and an older sequence was rejected. A new message kept `15 uur`, then the programme-only frame replaced it before expiry. The generic warning completed before the programme deadline, an expired edition was rejected, and a fresh edition recovered to `17 uur` after the 180-second rest. Seven existing publisher, bundle and firmware-startup tests also passed. The late-poll and expiry timing estimates are host results; the corresponding ESP32 hardware trace remains open under ISC-43.
 
+## DailyMum public information site
+
+Approved 2026-12-24. The Dutch homepage shows how a family can use the screen,
+with “Vandaag in één oogopslag”, a light background, a red accent and a fictional
+example based on [the agenda concept](design/agenda-concept-v2.svg).
+
+- [x] ISC-44: Visitors can open the homepage, privacy notice and terms directly and reach each from every page. Probe all nine navigation paths and an unknown path.
+- [x] ISC-45: Only fictional content and public product information ship. Check the asset list and compare the access, sharing, retention and deletion copy with the publisher and firmware.
+- [x] ISC-46: The approved design and all links are legible at phone and desktop widths. Inspect the six rendered views independently for clipping, overflow and navigation.
+- [x] ISC-47: Each approved HTTPS URL on dailymum.vanalten.net serves the reviewed content without authentication. Compare live responses and browser views to the approved preview.
+- [x] ISC-48: Shared links preview the public example only. Probe the three public routes with SocialCard and compare the served image with the approved example capture.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to |
@@ -228,6 +240,11 @@ Feature 006 isolated receiver trial: no spare ESP32 was attached. A host test ex
 | ISC-41 | bash | Inspect, download and resize a large synthetic JPEG under the shared deadline | eligible rendered crop succeeds and data over the hard cap never downloads | bun test nas/tests/agenda-photo.test.ts | literal |
 | ISC-42 | manual | Render the date and hour across photo states and check the installed panel | same row without clipping or overlap, readable from the usual seat | synthetic raster and physical observation | literal |
 | ISC-43 | manual | Observe successive hour changes on the ordinary route | at most one time-only refresh each hour and visible update within 12 minutes in normal operation | time-controlled editions and installed ESP32 refresh trace | literal |
+| ISC-44 | bash | Navigation and unknown route | exit 0 | bun test tests/website.test.ts -t ISC-44 | literal |
+| ISC-45 | bash | Public content and asset boundary | exit 0 | bun test tests/website.test.ts -t ISC-45 | literal |
+| ISC-46 | manual | Independent Interceptor review | six legible views | phone and desktop screenshots | literal |
+| ISC-47 | manual | Production matches preview | three routes | HTTPS readback and Interceptor | literal |
+| ISC-48 | manual | Public preview image | all three links valid | SocialCard and PNG readback | literal |
 
 ## Decisions
 
@@ -257,6 +274,12 @@ Feature 006 isolated receiver trial: no spare ESP32 was attached. A host test ex
 - D-auto-2026-12-02T19:29:50.047Z: Auto-resumed from complete to learn at 2026-12-02T19:29:50.047Z — iteration 4
 
 ## Status
+
+acceptance: pass 2026-12-24 local website preview, ISC-46. Independent Interceptor captures at `/tmp/dm-review-large-{home,privacy,voorwaarden}-{390,1440}.png`. All six views fit. The website uses a framed fictional agenda illustration.
+
+acceptance: pass 2026-12-24 website v0.1.1, ISC-47 and ISC-48. The six live Interceptor captures at `/tmp/dm-review-live-{home,privacy,voorwaarden}-{390,1440}.png` matched the local previews byte for byte. All three routes returned HTTPS 200. The live preview PNG matched the source and SocialCard passed for all three links with ordinary DNS.
+
+2026-12-24, ISC-44 and ISC-45. The two Bun tests passed 61 assertions. The compiled Worker returned the same three responses and 404 as the source. Its single module has no data bindings. The notice covers the read-only sources, link access and retained copy in the receiver.
 
 2026-12-05, feature 005, ISC-39: the deployment candidate applied only the layout patch to Kermit's running renderer. The network-isolated candidate failed the reference fixture with one title fallback. The actual NAS font and renderer measured `Samen koffie drinken` at 341 px, and the raster ink spanned 335 px, against the 330 px fit limit. After the owner authorized external review of the renderer diff, the review provider returned an API error and the configured fallback was unavailable. The live container was left running and verified three publications at approximately 305-second intervals. Anonymous output readback verified the existing divider and all frame hashes. ISC-39 remains open.
 
