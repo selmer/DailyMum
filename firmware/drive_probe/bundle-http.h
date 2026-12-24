@@ -9,7 +9,8 @@ inline bool validResponse(esp_http_client_handle_t client, bool binary) {
 }
 
 template <typename Publish>
-receiver::Result receiveBody(esp_http_client_handle_t client, uint32_t started, uint64_t now, Publish publish) {
+receiver::Result receiveBody(esp_http_client_handle_t client, uint32_t started, uint64_t now, Publish publish,
+                             bool setupCandidate = false) {
   size_t remaining = dailymum::bundleBytes;
   return receiver::receive(now, [&](uint8_t *out, size_t count) {
     if (count > remaining) return false;
@@ -22,13 +23,14 @@ receiver::Result receiveBody(esp_http_client_handle_t client, uint32_t started, 
     if (read != count || millis() - started >= 45000) return false;
     remaining -= read;
     return remaining || esp_http_client_is_complete_data_received(client);
-  }, publish);
+  }, publish, setupCandidate);
 }
 
 inline const char *description(receiver::Result result) {
   switch (result) {
     case receiver::Result::activated: return "PASS: staged Drive bundle activated";
     case receiver::Result::unchanged: return "PASS: verified unchanged Drive rasters without flash writes";
+    case receiver::Result::verified: return "PASS: candidate agenda verified";
     case receiver::Result::rejectedHeader: return "REJECT: invalid or expired v1 header";
     case receiver::Result::rejectedOrder: return "REJECT: stale or reused bundle sequence";
     case receiver::Result::rejectedBody: return "REJECT: incomplete or invalid frame bytes";

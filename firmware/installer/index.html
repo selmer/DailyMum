@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+    <title>DailyMum · Wifi instellen</title>
+    <link rel="stylesheet" href="./installer.css">
+    <script type="module" src="./installer.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="product">DailyMum</p>
+        <h1>Wifi instellen</h1>
+      </header>
+      <p>Houd BOOT op het ingeschakelde scherm ingedrukt. Maak verbinding zodra de Bluetooth-code op het scherm staat.</p>
+      <button id="connect" type="button">Verbind met het scherm</button>
+      <p id="status" role="status" aria-live="polite">Wacht op verbinding.</p>
+
+      <div id="setup" hidden>
+        <fieldset id="networks">
+          <legend>Netwerk</legend>
+          <label for="ssid">Wifi-naam</label>
+          <input id="ssid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label for="password">Wifiwachtwoord</label>
+          <input id="password" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label for="fallback">Hotspot als reserve</label>
+          <select id="fallback">
+            <option value="keep">Huidige instelling behouden</option>
+            <option value="replace">Hotspot opgeven</option>
+            <option value="remove">Geen reserve gebruiken</option>
+          </select>
+          <div id="hotspot" hidden>
+            <label for="hotspot-ssid">Hotspotnaam</label>
+            <input id="hotspot-ssid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <label for="hotspot-password">Hotspotwachtwoord</label>
+            <input id="hotspot-password" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <button id="test" type="button">Test verbinding</button>
+        </fieldset>
+        <div class="actions">
+          <button id="save" type="button" disabled>Wifi opslaan</button>
+          <button id="cancel" type="button" class="secondary">Annuleren</button>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

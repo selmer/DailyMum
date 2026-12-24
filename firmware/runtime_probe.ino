@@ -5,12 +5,20 @@
 #include <atomic>
 #include <esp_crt_bundle.h>
 #include <esp_sntp.h>
+#include <esp_system.h>
 #include <esp_timer.h>
+#include <sys/time.h>
 #include <time.h>
 #include "epd7in5b_V2.h"
 #include "bundle-http.h"
 #include "boot_frame.h"
 #include "runtime-startup.h"
+#include "runtime-bluetooth.h"
+#include "runtime-pairing-frame.h"
+
+// Arduino's prebuilt ESP-IDF normally saves task stacks to the coredump partition.
+// The runtime build wraps that writer, leaving panic reporting and partitions intact.
+extern "C" void __wrap_esp_core_dump_to_flash(void *) {}
 
 namespace {
 using namespace dailymum;
@@ -18,13 +26,18 @@ constexpr uint64_t refreshBudget = 60000;
 constexpr uint64_t minimumSpacing = 180000;
 constexpr uint64_t admission = 2 * refreshBudget + minimumSpacing;
 constexpr int safe = 2;
+constexpr int pairing = 3;
+constexpr int bootButtonPin = 0;
 SemaphoreHandle_t sharedLock = nullptr;
 struct Clock { uint64_t epoch; uint64_t uptime; } networkClock{};
-struct Config { char ssid[33]; char password[65]; char fileId[80]; } config{};
-constexpr char profileNamespace[] = "dailymum";
-constexpr char profileKey[] = "runtime-v1";
+struct CandidateAgenda { Header header; Clock clock; uint32_t generation; } candidateAgenda{};
+Clock displayedPreviewClock{};
+RuntimeProfile config{};
+RuntimeBluetooth bluetooth;
 bool provisioned = false;
 bool usableStorage = false;
+bool setupRequested = false;
+bool setupFrameShown = false;
 std::atomic<bool> stopNetwork{false};
 std::atomic<bool> networkStopped{true};
 std::atomic<bool> firstAttemptFinished{false};
@@ -55,6 +68,7 @@ struct Lock {
   ~Lock() { if (held) xSemaphoreGive(sharedLock); }
 };
 
+#if defined(DAILYMUM_RUNTIME_USB_PROVISION) || defined(DAILYMUM_RUNTIME_BENCH) || defined(DAILYMUM_RUNTIME_FAST_POLL)
 bool readLine(char *out, size_t capacity) {
   size_t used = 0;
   const auto started = mono();
@@ -68,37 +82,33 @@ bool readLine(char *out, size_t capacity) {
   return false;
 }
 
-bool validProfile(const Config &profile) {
-  if (!memchr(profile.ssid, 0, sizeof(profile.ssid)) || !profile.ssid[0] ||
-      !memchr(profile.password, 0, sizeof(profile.password)) ||
-      !memchr(profile.fileId, 0, sizeof(profile.fileId)) || !profile.fileId[0]) return false;
-  return strspn(profile.fileId, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == strlen(profile.fileId);
-}
-
-bool readProfile(Config &profile) {
-  return readLine(profile.ssid, sizeof(profile.ssid)) &&
-      readLine(profile.password, sizeof(profile.password)) &&
+bool readProfile(RuntimeProfile &profile) {
+  return readLine(profile.primary.ssid, sizeof(profile.primary.ssid)) &&
+      readLine(profile.primary.password, sizeof(profile.primary.password)) &&
       readLine(profile.fileId, sizeof(profile.fileId)) && validProfile(profile);
 }
+#endif
 
-bool loadProfile(Config &profile) {
+bool loadProfile(RuntimeProfile &profile) {
   Preferences store;
-  if (!store.begin(profileNamespace, true)) return false;
-  return store.getBytesLength(profileKey) == sizeof(profile) &&
-      store.getBytes(profileKey, &profile, sizeof(profile)) == sizeof(profile) && validProfile(profile);
+  return store.begin(profileNamespace, true) && loadRuntimeProfile(store, profile);
 }
 
-bool saveProfile(const Config &profile) {
+bool saveProfile(const RuntimeProfile &profile) {
   Preferences store;
   return store.begin(profileNamespace) && store.putBytes(profileKey, &profile, sizeof(profile)) == sizeof(profile);
 }
 
+#if defined(DAILYMUM_RUNTIME_USB_PROVISION) || defined(DAILYMUM_RUNTIME_BENCH) || defined(DAILYMUM_RUNTIME_FAST_POLL)
 bool clearProfile() {
   Preferences store;
-  return store.begin(profileNamespace) && (!store.isKey(profileKey) || store.remove(profileKey)) && !store.isKey(profileKey);
+  return store.begin(profileNamespace) &&
+      (!store.isKey(legacyProfileKey) || store.remove(legacyProfileKey)) &&
+      (!store.isKey(profileKey) || store.remove(profileKey));
 }
+#endif
 
-bool synchronize() {
+Clock synchronize() {
   configTime(0, 0, "time.google.com", "pool.ntp.org");
   const auto started = mono();
   uint64_t seconds = 0;
@@ -110,11 +120,8 @@ bool synchronize() {
     delay(100);
   }
   if (sntp_enabled()) sntp_stop();
-  if (seconds < 1735689600 || seconds >= 4102444800) return false;
-  Lock lock;
-  networkClock = {seconds * 1000, mono()};
-  Serial.println("PASS: network clock synchronized");
-  return true;
+  if (seconds < 1735689600 || seconds >= 4102444800) return {};
+  return {seconds * 1000, mono()};
 }
 
 esp_err_t responseHeader(esp_http_client_event_t *event) {
@@ -124,9 +131,9 @@ esp_err_t responseHeader(esp_http_client_event_t *event) {
   return ESP_OK;
 }
 
-bool pollDrive() {
+bool pollDrive(const char *fileId, const Clock &clock, uint32_t generation = 0) {
   constexpr char endpoint[] = "https://drive.usercontent.google.com/download?export=download&id=";
-  const String url = String(endpoint) + config.fileId;
+  const String url = String(endpoint) + fileId;
   bool binary = false;
   esp_http_client_config_t options{};
   options.url = url.c_str();
@@ -143,12 +150,18 @@ bool pollDrive() {
   bool completed = false;
   if (esp_http_client_open(client, 0) == ESP_OK &&
       esp_http_client_fetch_headers(client) == bundleBytes && bundleHttp::validResponse(client, binary)) {
-    const auto result = bundleHttp::receiveBody(client, started, time(nullptr), [](const Header &candidate, bool changed) {
+    const auto result = bundleHttp::receiveBody(client, started, now(clock) / 1000, [&](const Header &candidate, bool changed) {
       Lock lock;
+      if (generation) {
+        if (!LittleFS.rename(receiver::stagePath, receiver::candidatePath)) return false;
+        candidateAgenda = {candidate, clock, generation};
+        return true;
+      }
       return receiver::activate(candidate, changed);
-    });
+    }, generation != 0);
     Serial.println(bundleHttp::description(result));
-    completed = result != receiver::Result::storageError && result != receiver::Result::rejectedBody;
+    completed = result == receiver::Result::activated || result == receiver::Result::unchanged ||
+        result == receiver::Result::verified;
   } else {
     Serial.println("RETRY: Drive transport incomplete or rejected");
   }
@@ -156,8 +169,43 @@ bool pollDrive() {
   return completed;
 }
 
+void discardCandidate(uint32_t generation = 0) {
+  Lock lock;
+  if (!candidateAgenda.generation || (generation && candidateAgenda.generation != generation)) return;
+  candidateAgenda = {};
+  if (!LittleFS.remove(receiver::candidatePath)) Serial.println("WARN: candidate agenda cleanup deferred");
+}
+
+bool testAgenda(const Clock &trustedClock, uint32_t generation) {
+  if (trustedClock.epoch) return pollDrive(config.fileId, trustedClock, generation);
+  // TLS needs wall time. While the worker owns the radio, give it temporary time
+  // without publishing that clock to the running display or subsequent polls.
+  struct timeval previous{};
+  if (gettimeofday(&previous, nullptr) != 0) return false;
+  const int64_t started = esp_timer_get_time();
+  const Clock testClock = synchronize();
+  const bool verified = testClock.epoch && pollDrive(config.fileId, testClock, generation);
+  const int64_t elapsed = esp_timer_get_time() - started + previous.tv_usec;
+  previous.tv_sec += elapsed / 1000000;
+  previous.tv_usec = elapsed % 1000000;
+  if (settimeofday(&previous, nullptr) != 0) return false;
+  return verified;
+}
+
+bool joinWifi(const WifiCredentials &network) {
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(false);
+  WiFi.begin(network.ssid, network.password);
+  const auto joining = mono();
+  while (mono() - joining < 20000) {
+    if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == network.ssid) return true;
+    delay(100);
+  }
+  return false;
+}
+
 void networkTask(void *) {
-  bool synced = false;
+  Clock pollingClock{};
   uint64_t nextPoll = 0;
   uint32_t backoff = 15000;
 #ifdef DAILYMUM_RUNTIME_BENCH
@@ -165,6 +213,19 @@ void networkTask(void *) {
 #endif
   WiFi.persistent(false);
   while (!stopNetwork.load()) {
+    if (bluetooth.save(config, saveProfile)) {
+      Serial.println("PASS: confirmed Wi-Fi profile saved");
+      pollingClock = {};
+      nextPoll = 0;
+    }
+    WifiCandidate candidate{};
+    uint32_t generation = 0;
+    if (bluetooth.beginTest(candidate, generation)) {
+      const bool joined = joinWifi(candidate.primary);
+      const bool verified = joined && bluetooth.joined(generation) && testAgenda(pollingClock, generation);
+      WiFi.mode(WIFI_OFF);
+      if (!bluetooth.result(generation, joined, verified) || !verified) discardCandidate(generation);
+    }
 #ifdef DAILYMUM_RUNTIME_BENCH
     uint64_t hold;
     { Lock lock; hold = holdAt; }
@@ -182,19 +243,26 @@ void networkTask(void *) {
     if (paused && static_cast<int32_t>(paused - millis()) > 0) { delay(100); continue; }
     if (paused && pauseNetworkUntil.exchange(0) == paused) Serial.println("BENCH network restored");
 #endif
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(false);
-    WiFi.begin(config.ssid, config.password);
-    const auto joining = mono();
-    while (WiFi.status() != WL_CONNECTED && mono() - joining < 20000) delay(100);
-    bool completed = false;
-    if (WiFi.status() == WL_CONNECTED) {
-      if (!synced) synced = synchronize();
-      completed = synced && pollDrive();
-    } else {
-      Serial.println("RETRY: Wi-Fi unavailable");
-    }
-    WiFi.mode(WIFI_OFF);
+    const bool completed = pollConfiguredNetworks(config, [&](const WifiCredentials &network) {
+      if (stopNetwork.load()) return false;
+      Serial.println(&network == &config.primary ? "TRY: primary Wi-Fi" : "TRY: fallback Wi-Fi");
+      bool received = false;
+      if (joinWifi(network)) {
+        if (!pollingClock.epoch) {
+          pollingClock = synchronize();
+          if (pollingClock.epoch) {
+            Lock lock;
+            networkClock = pollingClock;
+            Serial.println("PASS: network clock synchronized");
+          }
+        }
+        received = pollingClock.epoch && pollDrive(config.fileId, pollingClock);
+      } else {
+        Serial.println("RETRY: Wi-Fi unavailable");
+      }
+      WiFi.mode(WIFI_OFF);
+      return received;
+    });
     firstAttemptFinished.store(true);
     nextPoll = mono() + (completed ? pollPeriod : backoff);
     backoff = completed ? 15000 : min(backoff * 2, static_cast<uint32_t>(300000));
@@ -205,10 +273,13 @@ void networkTask(void *) {
   vTaskDelete(nullptr);
 }
 
-bool sendStored(Epd &panel, const Header &expected, int index) {
+bool sendStored(Epd &panel, const Header &expected, int index, bool preview) {
   Lock lock(pdMS_TO_TICKS(100));
-  if (!lock.held || !receiver::hasActive || memcmp(receiver::active.frames[index], expected.frames[index], 32) != 0) return false;
-  File file = LittleFS.open(receiver::activePath, FILE_READ);
+  if (!lock.held) return false;
+  const Header &available = preview ? candidateAgenda.header : receiver::active;
+  if ((preview ? !candidateAgenda.generation : !receiver::hasActive) ||
+      memcmp(available.frames[index], expected.frames[index], 32) != 0) return false;
+  File file = LittleFS.open(preview ? receiver::candidatePath : receiver::activePath, FILE_READ);
   const size_t start = headerBytes + index * frameBytes;
   if (!file || !file.seek(start)) return false;
   uint8_t bytes[1024], digest[32];
@@ -233,26 +304,37 @@ bool sendStored(Epd &panel, const Header &expected, int index) {
   return true;
 }
 
-bool refresh(int index, const Header &header) {
+bool refresh(int index, const Header &header, uint32_t passkey = 0, bool preview = false) {
   const auto started = mono();
   Epd panel;
   if (panel.Init() != 0) return false;
-  if (index == safe) {
+  if (index == safe || index == pairing) {
+    size_t run = 0;
+    uint8_t count = 0;
+    uint8_t byte = 0;
     for (size_t plane = 0; plane < 2; ++plane) {
       panel.SendCommand(plane ? 0x13 : 0x10);
       for (size_t i = 0; i < planeBytes; ++i) {
-        const uint8_t byte = bootFrame[plane * planeBytes + i];
-        panel.SendData(plane ? byte : ~byte);
+        if (index == pairing) panel.SendData(plane ? 0 : pairingFrameByte(i, passkey));
+        else {
+          if (!count) {
+            count = bootFrameRuns[run++];
+            byte = bootFrameRuns[run++];
+          }
+          --count;
+          panel.SendData(plane ? byte : ~byte);
+        }
       }
     }
-  } else if (!sendStored(panel, header, index)) {
+  } else if (!sendStored(panel, header, index, preview)) {
     panel.Sleep();
     SPI.endTransaction();
     return false;
   }
-  const char *name = index == safe ? "safe" : index == 0 ? "normal" : "programme";
+  const char *name = preview ? "setup-preview" :
+      index == pairing ? "pairing" : index == safe ? "safe" : index == 0 ? "normal" : "programme";
   Serial.printf("START runtime %s uptime_ms=%llu\n", name, static_cast<unsigned long long>(started));
-  if (index != safe) {
+  if (index != safe && index != pairing) {
     Serial.printf("FRAME sequence=%llu sha256=", static_cast<unsigned long long>(header.sequence));
     for (auto byte : header.frames[index]) Serial.printf("%02x", byte);
     Serial.println();
@@ -267,6 +349,12 @@ bool refresh(int index, const Header &header) {
   shown = index;
   Serial.printf("SLEEP runtime %s uptime_ms=%llu\n", name, static_cast<unsigned long long>(finished));
   return true;
+}
+
+int eligibleFrame(const Header &edition, uint64_t timestamp) {
+  if (!timestamp || edition.issued > timestamp / 1000) return safe;
+  if (edition.normal * 1000 >= timestamp + admission) return 0;
+  return edition.programme * 1000 >= timestamp + admission ? 1 : safe;
 }
 
 void tick() {
@@ -300,11 +388,7 @@ void tick() {
 #endif
   const bool due = shown != safe && timestamp + refreshBudget >= shownEnd;
   if (!due && shown != safe && (!available || candidate.sequence <= shownSequence)) return;
-  int next = safe;
-  if (timestamp && available && candidate.issued <= timestamp / 1000) {
-    if (candidate.normal * 1000 >= timestamp + admission) next = 0;
-    else if (candidate.programme * 1000 >= timestamp + admission) next = 1;
-  }
+  int next = available ? eligibleFrame(candidate, timestamp) : safe;
   if (starting) {
     if (!startupMayRefresh(uptime, startupDeadline, next != safe, firstAttemptFinished.load())) return;
   } else if (next == safe && (shown == safe || !due)) return;
@@ -328,6 +412,65 @@ void tick() {
   }
 }
 
+void previewCandidate(uint32_t generation) {
+  CandidateAgenda preview{};
+  {
+    Lock lock;
+    preview = candidateAgenda;
+  }
+  const int frame = eligibleFrame(preview.header, now(preview.clock));
+  const bool displayed = preview.generation == generation && frame != safe &&
+      refresh(frame, preview.header, 0, true);
+  if (displayed) {
+    displayedPreviewClock = preview.clock;
+    shownEnd = (frame == 0 ? preview.header.normal : preview.header.programme) * 1000;
+  }
+  discardCandidate(generation);
+  bluetooth.previewResult(generation, displayed);
+}
+
+bool tickWifiSetup() {
+  static uint64_t pressedAt = 0;
+  static bool held = false;
+  const uint64_t uptime = mono();
+  if (digitalRead(bootButtonPin) == HIGH) {
+    pressedAt = 0;
+    held = false;
+  } else if (!pressedAt) {
+    pressedAt = uptime;
+  } else if (!held && uptime - pressedAt >= 1500) {
+    held = true;
+    if (!setupFrameShown && provisioned) setupRequested = true;
+  }
+
+  if (setupFrameShown) {
+    if (displayedPreviewClock.epoch && now(displayedPreviewClock) + refreshBudget >= shownEnd) bluetooth.close();
+    if (bluetooth.maintain()) {
+      uint32_t generation;
+      if (uptime >= nextRefresh && bluetooth.takePreview(generation)) previewCandidate(generation);
+      return true;
+    }
+    setupFrameShown = false;
+    displayedPreviewClock = {};
+    discardCandidate();
+    shown = safe;
+    startupDeadline = uptime;
+  }
+  if (setupRequested && provisioned && uptime >= nextRefresh && !startupDeadline) {
+    setupRequested = false;
+    bluetooth.initialize();
+    const uint32_t passkey = 100000 + (esp_random() % 900000);
+    if (!refresh(pairing, {}, passkey)) return false;
+    if (bluetooth.open(passkey)) {
+      setupFrameShown = true;
+      return true;
+    }
+    shown = safe;
+    startupDeadline = mono();
+  }
+  return false;
+}
+
 bool startNetwork() {
   stopNetwork.store(false);
   networkStopped.store(false);
@@ -340,6 +483,7 @@ bool startNetwork() {
   return provisioned;
 }
 
+#if defined(DAILYMUM_RUNTIME_USB_PROVISION) || defined(DAILYMUM_RUNTIME_BENCH) || defined(DAILYMUM_RUNTIME_FAST_POLL)
 bool handleSerial() {
   char command[12]{};
   if (!readLine(command, sizeof(command))) return false;
@@ -366,16 +510,18 @@ bool handleSerial() {
   }
   const bool save = strcmp(command, "SAVE") == 0;
   if (provisioned || (!save && strcmp(command, "RUN") != 0)) return false;
-  Config pending{};
+  RuntimeProfile pending{};
   if (!readProfile(pending) || (save && !saveProfile(pending))) return false;
   config = pending;
   if (save) Serial.println("PASS: Wi-Fi profile saved");
   return startNetwork();
 }
+#endif
 } // namespace
 
 void setup() {
   Serial.begin(115200);
+  pinMode(bootButtonPin, INPUT_PULLUP);
   delay(1500);
   sharedLock = xSemaphoreCreateMutex();
   if (!sharedLock) { Serial.println("FAIL: could not initialize runtime"); return; }
@@ -391,19 +537,21 @@ void setup() {
   config = {};
   if (!refresh(safe, {})) Serial.println("FAIL: could not initialize safe display");
   if (!usableStorage) Serial.println("FAIL: could not mount runtime storage");
-  else Serial.println("READY: provision runtime after safe boot");
+  else Serial.println("READY: no saved agenda destination");
 }
 
 void loop() {
   if (provisioned && networkStopped.load()) provisioned = false;
+#if defined(DAILYMUM_RUNTIME_USB_PROVISION) || defined(DAILYMUM_RUNTIME_BENCH) || defined(DAILYMUM_RUNTIME_FAST_POLL)
   if (usableStorage && Serial.available() && !handleSerial()) {
     while (Serial.read() >= 0) {}
     Serial.println("REJECT: runtime provisioning failed");
   }
+#endif
 #ifdef DAILYMUM_RUNTIME_FAST_POLL
   // Keep the normal refresh spacing even when the bench requests a restart.
   if (restartRequested && mono() >= nextRefresh) ESP.restart();
 #endif
-  if (usableStorage) tick();
+  if (usableStorage && !tickWifiSetup()) tick();
   delay(50);
 }

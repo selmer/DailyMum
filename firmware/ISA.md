@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 33/36
+progress: 33/44
 principal_stated_goal: "Okay, waveshare scherm en ESP32 zijn geland. Eerst 'ns kijken of we die iets kunnen laten zien?"
 ---
 # DailyMum hardware bring-up
@@ -68,12 +68,21 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - [x] HW-34: The installed ESP32 recovers the approved live Calendar display from its saved configuration. Probe: after a restart, the verified live raster reaches panel sleep without USB provisioning.
 - [x] HW-35: With a saved profile, the combined firmware attempts Wi-Fi before its first display refresh and uses an eligible verified agenda as its first frame when the initial network attempt yields usable data in the startup window. Probe: a boot trace shows Wi-Fi and clock synchronization before the first normal or programme refresh, with no preceding safe refresh.
 - [ ] HW-36: Without an eligible agenda, the combined firmware schedules the safe frame at the end of one bounded startup window. Probe: a cold boot with Wi-Fi unavailable starts the safe refresh after 45 seconds, then enforces the existing minimum spacing from completed sleep.
+- [ ] HW-37: The previously saved single-network profile loads after the upgrade, and confirming a new profile preserves its Drive file ID. Probe: legacy and versioned profile fixtures through the production profile code.
+- [ ] HW-38: A polling cycle tries the saved primary first and uses the optional hotspot if the primary cannot retrieve a valid agenda. Probe: ordered network-attempt fixtures and two controlled device boots.
+- [ ] HW-39: Only an authenticated, encrypted Bluetooth connection opened by pressing BOOT while the board is running can submit a candidate. Probe: real phone pairing with wrong and correct on-panel codes, plus attempts outside setup.
+- [ ] HW-40: A candidate reaches confirmation only after its primary path retrieves and verifies the current agenda independently of fallback and cache, and that edition refreshes the panel. Probe: candidate tests with wrong Wi-Fi, unusable Drive and a valid current bundle plus a matching panel trace.
+- [ ] HW-41: Cancellation, disconnection before confirmation and failed verification preserve the prior saved profile. A confirmed save is one complete NVS write. Probe: state-transition tests and interrupted save/reboot on-device.
+- [ ] HW-42: The paired phone can distinguish Wi-Fi join, agenda verification, confirmation and save outcomes without exposing passwords. Probe: device client walkthrough and a scan of captured diagnostics for synthetic passwords.
+- [ ] HW-43: After confirmed installation, a cold boot at the destination retrieves the live agenda over the parents' access point with the hotspot off. Probe: correlated association, Drive verification and agenda refresh on the installed ESP32.
+- [ ] HW-44: The Bluetooth runtime fits the existing ESP32 app partition and its compressed safe frame decodes byte-for-byte to the original raster. Probe: stock partition build and generated frame round trip.
 
 ## Anti-criteria
 
 - The USB image run uses no Wi-Fi credentials. The Drive probe accepts runtime Wi-Fi credentials in RAM only. No calendar data, publication or production deployment.
 - No flash before connection/mode suitability is established.
 - No serial-success claim presented as proof of visible panel pixels.
+- No site or hotspot credentials in source, build inputs, serial output, display frames or diagnostics. The pairing passkey is shown only on the physical panel during setup.
 
 ## Test Strategy
 
@@ -115,6 +124,14 @@ A simple visible greeting confirms that the actual hardware can become the daily
 | HW-34 | bash | Recover the installed live display after restart | expected live raster reaches panel sleep | live Drive readback and USB trace | literal |
 | HW-35 | manual | Cold boot with saved Wi-Fi and an eligible agenda | agenda selected for the first refresh | ESP32 USB trace | literal |
 | HW-36 | manual | Cold boot with saved Wi-Fi and no usable network or cached agenda | safe refresh starts at the 45-second bound; subsequent spacing remains 180 seconds | ESP32 USB trace | literal |
+| HW-37 | bash | Legacy and updated profile preserve the Drive destination | host fixtures pass | `bun test firmware/tests/runtime-wifi.test.ts` (from repo root) | literal |
+| HW-38 | manual | Primary and hotspot both usable, then primary unusable | primary first, hotspot retrieves agenda on primary failure | host fixtures and two real device boots | literal |
+| HW-39 | manual | Local activation and authenticated BLE access | unauthenticated and out-of-session writes rejected | phone and ESP32 GATT evidence | literal |
+| HW-40 | manual | Candidate primary alone retrieves and previews the current agenda | failed paths cannot reach confirmation; successful preview matches the edition | host fixtures and device tests with synthetic Drive bundle | literal |
+| HW-41 | manual | Transaction and restart behavior | previous or complete confirmed new profile survives | host fixtures, BLE disconnect and device power-interruption traces | literal |
+| HW-42 | manual | Installer-visible statuses and synthetic password privacy | failure stage visible with zero passwords in traces | phone client and redacted device traces | literal |
+| HW-43 | manual | Parents' Wi-Fi cold boot, hotspot off | fresh agenda after real power cycle | installed device and destination network | literal |
+| HW-44 | bash | Compile for unchanged partition and round-trip safe raster | app at most 1,310,720 bytes; zero decoded byte differences | Arduino CLI with default partition and generated fixture check | literal |
 
 ## Decisions
 
@@ -126,6 +143,7 @@ A simple visible greeting confirms that the actual hardware can become the daily
 - Physical image observation remains unverified when no capture is available.
 - 2026-12-02: You confirmed the mode switch is A and the ribbon runs through the e-paper adapter. Waveshare supports a passive adapter/FFC extension in this connection. The requested USB test can proceed.
 - 2026-12-05: The combined runtime now owns the saved-profile boot behavior. It holds the existing e-ink pixels during a 45-second startup window while it seeks network time and an eligible edition. HW-20 and HW-23 describe the standalone panel probes.
+- 2026-12-06: The approved [Wi-Fi setup flow](../specs/003-configure-display-wifi/spec.md) makes the parents' access point the installation's primary and the phone hotspot its optional reserve. The installer enrolls both on the specific device. Lane: inline.
 
 ## Status
 
