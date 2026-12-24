@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 42/48
+progress: 44/48
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -190,8 +190,8 @@ example based on [the agenda concept](design/agenda-concept-v2.svg).
 - [x] ISC-44: Visitors can open the homepage, privacy notice and terms directly and reach each from every page. Probe all nine navigation paths and an unknown path.
 - [x] ISC-45: Only fictional content and public product information ship. Check the asset list and compare the access, sharing, retention and deletion copy with the publisher and firmware.
 - [x] ISC-46: The approved design and all links are legible at phone and desktop widths. Inspect the six rendered views independently for clipping, overflow and navigation.
-- [ ] ISC-47: Each approved HTTPS URL on dailymum.vanalten.net serves the reviewed content without authentication. Compare live responses and browser views to the approved preview.
-- [ ] ISC-48: Shared links preview the public example only. Probe the three public routes with SocialCard and compare the served image with the approved example capture.
+- [x] ISC-47: Each approved HTTPS URL on dailymum.vanalten.net serves the reviewed content without authentication. Compare live responses and browser views to the approved preview.
+- [x] ISC-48: Shared links preview the public example only. Probe the three public routes with SocialCard and compare the served image with the approved example capture.
 
 ## Test Strategy
 
@@ -275,7 +275,9 @@ example based on [the agenda concept](design/agenda-concept-v2.svg).
 
 ## Status
 
-acceptance: pass 2026-12-24 local website preview, ISC-46. Independent Interceptor captures at `/tmp/dm-review-large-{home,privacy,voorwaarden}-{390,1440}.png`. All six views fit. The website uses a framed fictional agenda illustration. Live acceptance is pending under ISC-47 because the Cloudflare deployment preflight returned HTTP 403.
+acceptance: pass 2026-12-24 local website preview, ISC-46. Independent Interceptor captures at `/tmp/dm-review-large-{home,privacy,voorwaarden}-{390,1440}.png`. All six views fit. The website uses a framed fictional agenda illustration.
+
+acceptance: pass 2026-12-24 website v0.1.1, ISC-47 and ISC-48. The six live Interceptor captures at `/tmp/dm-review-live-{home,privacy,voorwaarden}-{390,1440}.png` matched the local previews byte for byte. All three routes returned HTTPS 200. The live preview PNG matched the source and SocialCard passed for all three links with ordinary DNS.
 
 2026-12-24, ISC-44 and ISC-45. The two Bun tests passed 61 assertions. The compiled Worker returned the same three responses and 404 as the source. Its single module has no data bindings. The notice covers the read-only sources, link access and retained copy in the receiver.
 
