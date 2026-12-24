@@ -2,6 +2,8 @@
 
 DailyMum laat op het scherm zien welke dag het is en wat er vandaag op de planning staat. Er is plek voor drie afspraken, één bericht en één foto.
 
+Bekijk op [dailymum.vanalten.net](https://dailymum.vanalten.net/) hoe het scherm werkt en hoe een voorbeelddag eruitziet.
+
 Open [Google Agenda](https://calendar.google.com/) en kies bij elke nieuwe afspraak de **gedeelde agenda voor het scherm**. Zie je die agenda niet, of kun je er niets in opslaan? Vraag degene die het scherm beheert om toegang. Voor de fotomappen heb je ook toegang nodig.
 
 Alles wat op het scherm staat, is zichtbaar voor iedereen met de schermlink. Zet er alleen tekst en foto’s op die je op die manier wilt delen. De originele fotobestanden blijven in Drive.
