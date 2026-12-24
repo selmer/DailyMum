@@ -104,6 +104,13 @@ export default {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DailyMum · ${title}</title>
+  ${page ? `<meta property="og:title" content="DailyMum · ${title}">
+  <meta property="og:description" content="Afspraken, een foto en een berichtje van thuis op één rustig e-inkscherm.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dailymum.vanalten.net${path}">
+  <meta property="og:image" content="https://dailymum.vanalten.net/dailymum.png">
+  <meta property="og:image:alt" content="DailyMum met een fictieve dagagenda en een bericht van thuis.">
+  <meta name="twitter:card" content="summary_large_image">` : ""}
   <style>${style}</style>
 </head>
 <body>

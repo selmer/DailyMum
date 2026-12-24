@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 42/47
+progress: 42/48
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -191,6 +191,7 @@ example based on [the agenda concept](design/agenda-concept-v2.svg).
 - [x] ISC-45: Only fictional content and public product information ship. Check the asset list and compare the access, sharing, retention and deletion copy with the publisher and firmware.
 - [x] ISC-46: The approved design and all links are legible at phone and desktop widths. Inspect the six rendered views independently for clipping, overflow and navigation.
 - [ ] ISC-47: Each approved HTTPS URL on dailymum.vanalten.net serves the reviewed content without authentication. Compare live responses and browser views to the approved preview.
+- [ ] ISC-48: Shared links preview the public example only. Probe the three public routes with SocialCard and compare the served image with the approved example capture.
 
 ## Test Strategy
 
@@ -243,6 +244,7 @@ example based on [the agenda concept](design/agenda-concept-v2.svg).
 | ISC-45 | bash | Public content and asset boundary | exit 0 | bun test tests/website.test.ts -t ISC-45 | literal |
 | ISC-46 | manual | Independent Interceptor review | six legible views | phone and desktop screenshots | literal |
 | ISC-47 | manual | Production matches preview | three routes | HTTPS readback and Interceptor | literal |
+| ISC-48 | manual | Public preview image | all three links valid | SocialCard and PNG readback | literal |
 
 ## Decisions
 
