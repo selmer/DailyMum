@@ -1,5 +1,15 @@
 # DailyMum NAS worker and local preview
 
+## Optional shared Google Photos album
+
+For a calendar publisher with the agenda-photo layout, add `"albumFile": "/run/dailymum/album.json"` to the private publisher configuration and restart watch. Use the existing read-only mount. Follow the [private approval contract](../specs/007-google-photos-fallback/contracts/album.md). Keep the directory at 0700 and the sidecar at 0600 under the worker UID. Never put the link in command arguments. The source checkout's `bun nas/album-probe.ts inspect PRIVATE_PATH` returns the two digests only. The separate `trial` mode is for disposable synthetic albums and writes a private report. Neither grants publication rights.
+
+Obtain explicit approval for current and future eligible contributions to the existing link-readable display before recording the destination and enabling the sidecar. A valid calendar photo wins. The first daily choice prefers the album and uses Drive if the album is incomplete, unavailable or late. The unofficial single-response reader requires a complete list within 2 MiB. The total photo budget is at most 15 seconds. The selected original is fetched twice per check, so large files can increase bandwidth and miss that deadline.
+
+Remove the sidecar to disable album reads on the next cycle. An unavailable daily choice leaves a blank region until that exact photo qualifies again or the day changes. Wait for a later date with a valid Drive choice before returning to a Drive-only binary. Preserve publisher state and sequence throughout. Revoking the album link cannot erase downloaded editions or an offline screen.
+
+## Synthetic preview
+
 This first slice reads synthetic, already-expanded Google-Calendar-shaped occurrences
 from JSON and produces a black/white/red 800 x 480 palette PNG, with restrained red accents
 on the first separator and programme heading. It does not access Google or hardware.

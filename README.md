@@ -35,13 +35,17 @@ Gebruik een JPG- of PNG-bestand van maximaal 32 MiB. DailyMum verkleint de foto 
 2. Maak op de gewenste datum een afspraak met de titel `Foto:`. Kies de gedeelde agenda en vink **Hele dag** aan.
 3. Open **Meer opties** en voeg via het Google Drive-pictogram onder het beschrijvingsvak die ene foto als bijlage toe. Klik op **Opslaan**. [Hulp bij een bijlage toevoegen](https://support.google.com/calendar/answer/6192039?hl=nl)
 
-De dagfoto krijgt voorrang. Wil je hem eerder weghalen? Verwijder de bijlage of de `Foto:`-afspraak. De gekozen standaardfoto keert terug als die nog beschikbaar is. Als er die dag nog geen standaardfoto is gekozen, kiest het scherm er dan één uit de map.
+De dagfoto krijgt voorrang. Wil je hem eerder weghalen? Verwijder de bijlage of de `Foto:`-afspraak. De gekozen standaardfoto keert terug als die nog beschikbaar is. Als er die dag nog geen standaardfoto is gekozen, kiest het scherm er dan één.
 
 ### Standaardfoto’s
 
-Zet een of meer JPG- of PNG-foto’s in de gedeelde Drive-map **DailyMum Standaardfoto's**.
+Als de beheerder een gedeeld Google Foto’s-album heeft gekoppeld, kiest DailyMum eerst uit dat album. Een foto toevoegen aan het album is genoeg. Ook nieuwe foto’s kunnen op het scherm verschijnen. **Iedereen met de schermlink kan de afbeelding bekijken.** Voeg alleen foto’s toe die je zo mag delen.
+
+Kan DailyMum bij de eerste keuze het album niet volledig en op tijd lezen, dan gebruikt het de gedeelde Drive-map **DailyMum Standaardfoto's**. Daar kun je ook JPG- of PNG-foto’s in zetten.
 
 Zonder geschikte dagfoto kiest DailyMum willekeurig één geschikte standaardfoto voor die dag. Na middernacht kan het dezelfde foto opnieuw kiezen. Haal je de gekozen standaardfoto weg, dan toont het scherm die dag de agenda en eventueel een bericht, tenzij er een dagfoto is.
+
+Een wijziging wordt zichtbaar na een geslaagde update. Een scherm zonder verbinding of stroom kan de oude foto blijven tonen. Eerder gedownloade kopieën blijven bij de ontvanger.
 
 ## Een wijziging verschijnt niet
 
