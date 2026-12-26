@@ -51,7 +51,7 @@ function joinTime(timing?: Timing) {
   return high;
 }
 
-export function photoPixels(bytes: Uint8Array, deadline = Infinity) {
+export function photoPixels(bytes: Uint8Array, deadline = Infinity, downsampleJpeg = false) {
   if (bytes.length > maxPhotoBytes) throw new Error("Photo is too large");
   const png = Buffer.from(bytes.subarray(0, 8)).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
@@ -69,7 +69,7 @@ export function photoPixels(bytes: Uint8Array, deadline = Infinity) {
   const size = `${photoWidth}x${photoHeight}`;
   // Give the JPEG decoder a square target so a rotated source still has room for the crop.
   const decodeHint = 4 * photoWidth;
-  const sampling = jpeg && area > fullDecodePixels ? ["-define", `jpeg:size=${decodeHint}x${decodeHint}`] : [];
+  const sampling = jpeg && (downsampleJpeg || area > fullDecodePixels) ? ["-define", `jpeg:size=${decodeHint}x${decodeHint}`] : [];
   const pixels = decode(["-limit", "memory", "128MiB", "-limit", "map", "128MiB", "-limit", "disk", "0",
     ...sampling, input, "-auto-orient", "-background", "white", "-alpha", "remove", "-alpha", "off", "-colorspace", "gray",
     "-resize", `${size}^`, "-gravity", "center", "-extent", size, "-dither", "FloydSteinberg", "-remap", "pattern:gray50",

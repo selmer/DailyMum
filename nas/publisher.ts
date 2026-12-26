@@ -1,3 +1,5 @@
+import { albumPath } from "./album-config";
+import { chooseEdition, execute } from "./photo-worker";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, open, readFile, rename, rm, stat } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
@@ -9,7 +11,7 @@ import { isDailyDefault, photoConfigFrom, readApprovedPhoto, type DailyDefault, 
 type Source = { kind: "synthetic"; variant?: "a" | "b" } | { kind: "calendar"; calendar: string; tokenFile: string };
 type Disclosure = { calendarId: string; fields: string[]; audience: string };
 type Config = { stateDir: string; source: Source; driveTokenFile?: string; intervalSeconds: number; disclosure?: Disclosure;
-  layout?: "agenda-photo"; photo?: PhotoConfig };
+  layout?: "agenda-photo"; albumFile?: string; photo?: PhotoConfig };
 type State = { sequence: string; driveFile?: string; driveReady?: boolean; calendarBinding?: string; dailyDefault?: DailyDefault };
 type Action = "preview" | "init-drive" | "publish" | "watch";
 const displayFields = ["times", "titles", "messages"];
@@ -31,7 +33,8 @@ export function configFrom(value: unknown): Config {
       photo.readerTokenFile === c.source.tokenFile || photo.readerTokenFile === c.driveTokenFile)) {
     throw new Error("Photo intake requires the agenda layout, a calendar and a separate reader grant");
   }
-  return { stateDir: c.stateDir, source: c.source, driveTokenFile: c.driveTokenFile, intervalSeconds, disclosure: c.disclosure, layout: c.layout, photo };
+  return { stateDir: c.stateDir, source: c.source, driveTokenFile: c.driveTokenFile, intervalSeconds, disclosure: c.disclosure, layout: c.layout, photo,
+    albumFile: c.layout === "agenda-photo" && c.albumFile === albumPath ? albumPath : undefined };
 }
 
 function authorizeAction(config: Config, action: Action) {
@@ -129,12 +132,15 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
       const { dayPhoto, ...snapshot } = await publicationSnapshot(approvedCalendar ?? config.source.calendar,
         config.source.tokenFile, start, fetcher, newLayout);
       let photo;
-      if (config.photo && approvedCalendar && state.driveFile) {
+      if ((config.photo || config.albumFile) && approvedCalendar && state.driveFile) {
         // Leave room for building and publishing the agenda after photo intake.
         const timeBeforeMidnight = displayDayBounds(seconds)[1] * 1000 - Date.now();
         const photoBudgetMs = Math.min(15_000, config.intervalSeconds * 250, timeBeforeMidnight - 5_000);
-        photo = await readApprovedPhoto(config.photo, dayPhoto, state.driveFile,
-          { date: displayDateAt(seconds), selected: state.dailyDefault }, fetcher, photoBudgetMs);
+        const display = { date: displayDateAt(seconds), selected: state.dailyDefault };
+        photo = config.albumFile
+          ? await chooseEdition({ album: config.albumFile, drive: config.photo, day: dayPhoto, destination: state.driveFile, display },
+              photoBudgetMs, fetcher === fetch ? undefined : (job, budget, signal) => execute(job, budget, signal, fetcher))
+          : await readApprovedPhoto(config.photo!, dayPhoto, state.driveFile, display, fetcher, photoBudgetMs);
       }
       await Bun.write(fixture, JSON.stringify(snapshot));
       await buildFixtureBundle(fixture, start.toISOString(), sequence, target, true, newLayout ? { photo: photo?.pixels } : undefined);
@@ -168,6 +174,10 @@ export async function workerAction(config: Config, action: Exclude<Action, "watc
   }
 }
 
+export function watchDelay(period: number, elapsed: number, enabled: boolean) {
+  return enabled ? Math.max(period, Math.ceil(elapsed / period) * period) - elapsed : period;
+}
+
 async function main() {
   const [first, second, third, ...extra] = Bun.argv.slice(2);
   const locked = first === "--locked";
@@ -190,16 +200,18 @@ async function main() {
   if (action !== "watch") { console.log(JSON.stringify(await workerAction(config, action))); return; }
   let retry = 15;
   for (;;) {
-    let seconds = config.intervalSeconds;
+    const started = performance.now();
+    let delay: number;
     try {
       console.log(JSON.stringify(await workerAction(config, "publish")));
+      delay = watchDelay(config.intervalSeconds * 1000, performance.now() - started, !!config.albumFile);
       retry = 15;
     } catch {
       console.error(JSON.stringify({ result: "cycle_failed", retrySeconds: retry }));
-      seconds = retry;
+      delay = retry * 1000;
       retry = Math.min(config.intervalSeconds, retry * 2);
     }
-    await Bun.sleep(seconds * 1000);
+    await Bun.sleep(delay);
   }
 }
 

@@ -458,6 +458,11 @@ test("the worker pins an approved daily default across retries, overrides and Am
     const config = configFrom({ stateDir: dir, source: { kind: "calendar", calendar, tokenFile: calendarToken },
       driveTokenFile: publishToken, layout: "agenda-photo", disclosure: { audience: "anyone-with-link", calendarId: calendar, fields: ["times", "titles", "messages"] },
       photo: { readerTokenFile: readerToken, dayFolder, defaultFolder, approvals: [...files].map(([id, bytes]) => ({ id, hash: hash(bytes), destination: display })) } });
+    const albumBytes = photo("240x74");
+    const link = "https://photos.app.goo.gl/example";
+    let available = false;
+    let stall = false;
+    let headline = "Koffie";
     let stage = "day";
     let attachmentId = dayId;
     let attached = true;
@@ -476,6 +481,16 @@ test("the worker pins an approved daily default across retries, overrides and Am
         const account = (init?.body as URLSearchParams).get("refresh_token")!;
         return Response.json({ access_token: account, scope: { calendar: calendarScope, reader: photoReaderScope, output: driveScope }[account] });
       }
+      if (url.href === link && stall) return new Promise<Response>(resolve =>
+        init?.signal?.addEventListener("abort", () => resolve(new Response(null, { status: 504 })), { once: true }));
+      if (url.href === link) return available ? Response.redirect("https://photos.google.com/share/example") : new Response(null, { status: 404 });
+      if (url.hostname === "photos.google.com") {
+        const meta = Array(22).fill(null);
+        meta[0] = "example"; meta[21] = 1;
+        const data = [null, [["privateItem", ["https://lh3.googleusercontent.com/pw/example"]]], "", meta];
+        return new Response("AF_initDataCallback({key: 'ds:1', data:" + JSON.stringify(data) + ", sideChannel:{}})", { headers: { "content-type": "text/html" } });
+      }
+      if (url.hostname === "lh3.googleusercontent.com") return new Response(albumBytes, { headers: { "content-type": "image/png" } });
       expect(url.hostname).toBe("www.googleapis.com");
       expect(init?.redirect).toBe("error");
       const auth = new Headers(init?.headers).get("Authorization");
@@ -491,7 +506,7 @@ test("the worker pins an approved daily default across retries, overrides and Am
         const override = { id: "photo", summary: "Foto:", start: { date: attachmentDate }, end: { date: attachmentEnd },
           attachments: attached ? [attachment] : [] };
         return Response.json({ accessRole: "reader", items: [
-          { id: "agenda", summary: "Koffie", start: { date: attachmentDate }, attachments: [attachment] },
+          { id: "agenda", summary: headline, start: { date: attachmentDate }, attachments: [attachment] },
           ...(stage === "day" || stage === "outside" ? [override] : stage === "duplicate" ? [override, { ...override, id: "duplicate" }] : []),
           { ...override, visibility: "private" }, { ...override, status: "cancelled" },
         ] });
@@ -701,8 +716,66 @@ test("the worker pins an approved daily default across retries, overrides and Am
     expect(restartedPid).not.toBe(firstPid);
     expect(photoRegion()).toEqual(nextRegion);
     expect(upload!.readBigUInt64LE(24)).toBeGreaterThan(completedSequence);
+
+    config.albumFile = join(dir, "album.json");
+    await writeFile(config.albumFile, JSON.stringify({ shareUrl: link, approval: {
+      linkSha256: hash(Buffer.from(link)), albumKey: hash(Buffer.from("example")), destination: display, includeFuturePhotos: true,
+    } }), { mode: 0o600 });
+    const driveConfig = config.photo!;
+    driveConfig.approvals = driveConfig.approvals.filter(a => a.id === dayId || a.id === nextId || a.id === replacementId);
+    let albumRegion: Buffer | undefined;
+    for (let mask = 0; mask < 8; mask++) {
+      attachmentDate = "2026-04-" + String(10 + mask);
+      attachmentEnd = "2026-04-" + String(11 + mask);
+      setSystemTime(new Date(attachmentDate + "T10:00:00Z"));
+      stage = mask & 4 ? "day" : "default";
+      available = !!(mask & 2);
+      config.photo = mask & 1 ? driveConfig : { ...driveConfig, approvals: driveConfig.approvals.filter(a => a.id !== nextId) };
+      const region = await publish();
+      if (mask === 2) {
+        albumRegion = region;
+        for (const other of [override, noPhoto, nextRegion]) expect(region).not.toEqual(other);
+      }
+      expect(region).toEqual(mask & 4 ? override : available ? albumRegion : mask & 1 ? nextRegion : noPhoto);
+      expect(upload!.includes(Buffer.from("privateItem"))).toBe(false);
+      expect(upload!.includes(Buffer.from(link))).toBe(false);
+    }
+    const before = (await Bun.file(path).json()).dailyDefault;
+    expect(before.date).toBe("2026-04-13");
+    attached = false;
+    uploadFailed = true;
+    await expect(workerAction(config, "publish", fetcher)).rejects.toThrow("HTTP 503");
+    const albumPin = (await Bun.file(path).json()).dailyDefault;
+    expect(albumPin.source).toBe("album");
+    uploadFailed = false;
+    const expiry = upload!.readBigUInt64LE(56);
+    for (let cycle = 0; cycle < 10; cycle++) {
+      attached = cycle === 2 || cycle === 3;
+      attachmentId = cycle === 3 ? replacementId : dayId;
+      available = cycle !== 5;
+      if (cycle === 7) config.photo = undefined;
+      const frame = await publish();
+      expect(frame).toEqual(attached ? cycle === 3 ? newOverride : override : available ? albumRegion : noPhoto);
+      expect((await Bun.file(path).json()).dailyDefault).toEqual(albumPin);
+      expect(upload!.readBigUInt64LE(56)).toBe(expiry);
+    }
+    for (const n of [18, 19, 20]) {
+      attachmentDate = "2026-04-" + n;
+      stage = "default";
+      setSystemTime(new Date(attachmentDate + "T21:59:54.200Z"));
+      config.photo = n === 20 ? undefined : driveConfig;
+      stall = true;
+      headline = "Koffie";
+      expect(await publish()).toEqual(n === 20 ? noPhoto : nextRegion);
+      const oldAgenda = agendaRegion();
+      stall = false;
+      headline = "Wandeling";
+      expect(await publish()).toEqual(n === 20 ? albumRegion : nextRegion);
+      expect(agendaRegion()).not.toEqual(oldAgenda);
+      expect((await Bun.file(path).json()).dailyDefault.date).toBe(attachmentDate);
+    }
   } finally {
     setSystemTime();
     await rm(dir, { recursive: true, force: true });
   }
-}, 25000);
+}, 45000);

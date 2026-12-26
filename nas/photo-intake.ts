@@ -7,10 +7,11 @@ import { photoReaderScope } from "./calendar-setup";
 export type PhotoApproval = { id: string; hash: string; destination: string };
 type FolderApproval = { folder: string; destination: string };
 export type PhotoConfig = { readerTokenFile: string; dayFolder: string; defaultFolder: string; approvals: PhotoApproval[]; folderApprovals?: FolderApproval[] };
-export type DailyDefault = { date: string; fileId: string; sha256: string };
-type DisplayDay = { date: string; selected?: DailyDefault; draw?: (size: number) => number; deadline?: number };
+export type DailyDefault = { date: string; sha256: string } & (
+  { source?: never; fileId: string } | { source: "album"; albumKey: string; itemKey: string; destination: string });
+export type DisplayDay = { dayOnly?: boolean; date: string; selected?: DailyDefault; draw?: (size: number) => number; deadline?: number };
 type PhotoKind = "day" | "default";
-type PhotoChoice = { kind: PhotoKind; pixels: Uint8Array; selection?: DailyDefault };
+export type PhotoChoice = { linkSha256?: string; kind: PhotoKind; pixels: Uint8Array; selection?: DailyDefault };
 type FolderAccess = { day: boolean; defaults?: () => Promise<string[]> };
 const supported = new Set(["image/jpeg", "image/png"]);
 const validId = (id: unknown): id is string => typeof id === "string" && fileIdPattern.test(id);
@@ -19,7 +20,12 @@ const digestPattern = /^[a-f0-9]{64}$/;
 export function isDailyDefault(value: unknown): value is DailyDefault {
   const saved = value as Partial<DailyDefault> | null;
   if (!saved || typeof saved.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(saved.date) ||
-      !validId(saved.fileId) || typeof saved.sha256 !== "string" || !digestPattern.test(saved.sha256)) return false;
+      typeof saved.sha256 !== "string" || !digestPattern.test(saved.sha256)) return false;
+  if (saved.source === "album") {
+    if (Object.keys(saved).length !== 6 || !validId(saved.destination) ||
+        typeof saved.albumKey !== "string" || !digestPattern.test(saved.albumKey) ||
+        typeof saved.itemKey !== "string" || !digestPattern.test(saved.itemKey)) return false;
+  } else if ("source" in saved || Object.keys(saved).length !== 3 || !validId(saved.fileId)) return false;
   const date = new Date(`${saved.date}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === saved.date;
 }
@@ -41,7 +47,7 @@ export function photoConfigFrom(input: unknown): PhotoConfig {
 
 export async function choosePhoto(day: string | undefined, destination: string, approvals: PhotoApproval[],
   load: (id: string, kind: PhotoKind) => Promise<Uint8Array | undefined>,
-  { date, selected, draw = randomInt, deadline = Infinity }: DisplayDay,
+  { date, selected, dayOnly, draw = randomInt, deadline = Infinity }: DisplayDay,
   folders?: FolderAccess): Promise<PhotoChoice | undefined> {
   const approved = approvals.filter(approval => approval.destination === destination);
   async function read(id: string, kind: PhotoKind, pinnedHash?: string) {
@@ -62,8 +68,9 @@ export async function choosePhoto(day: string | undefined, destination: string, 
     const preferred = await read(day, "day");
     if (preferred) return { kind: "day", pixels: preferred.pixels };
   }
-  if (selected && date < selected.date) return;
+  if (dayOnly || (selected && date < selected.date)) return;
   if (selected?.date === date) {
+    if (selected.source === "album") return;
     const pinned = await read(selected.fileId, "default", selected.sha256);
     if (pinned) return { kind: "default", pixels: pinned.pixels };
     return;

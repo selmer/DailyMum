@@ -11,4 +11,6 @@ dist/
 .pio/
 credentials/
 token.json
+album.json
+album-trial*.json
 *.log

@@ -9,7 +9,7 @@ RUN apt-get update \
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app/nas
-COPY agenda-layout.ts calendar-setup.ts calendar-publication.ts display-bundle.ts drive-publisher.ts photo-intake.ts publisher.ts ./
+COPY agenda-layout.ts calendar-setup.ts calendar-publication.ts display-bundle.ts drive-publisher.ts photo-intake.ts album-config.ts album-source.ts photo-worker.ts publisher.ts ./
 COPY src/ src/
 RUN chmod -R a+rX /app/nas
 ENV DAILYMUM_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \

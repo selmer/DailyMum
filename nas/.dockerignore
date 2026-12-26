@@ -1,0 +1,6 @@
+**
+!*.ts
+!src/
+!src/dailymum/
+!src/dailymum/*.py
+album-probe.ts

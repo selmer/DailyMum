@@ -1,6 +1,6 @@
 ---
 phase: climbing
-progress: 44/48
+progress: 46/50
 principal_stated_goal: "Okay voor voorbeeldagenda naar PNG, wil je al een google calendar gedeelde kalender?"
 iteration: 4
 resumed_at: 2026-12-02T19:29:50.047Z
@@ -193,6 +193,34 @@ example based on [the agenda concept](design/agenda-concept-v2.svg).
 - [x] ISC-47: Each approved HTTPS URL on dailymum.vanalten.net serves the reviewed content without authentication. Compare live responses and browser views to the approved preview.
 - [x] ISC-48: Shared links preview the public example only. Probe the three public routes with SocialCard and compare the served image with the approved example capture.
 
+## Shared Google Photos album
+
+Lane: inline
+
+Requested on 2026-12-26 for [the album specification](specs/007-google-photos-fallback/spec.md) and [implementation plan](specs/007-google-photos-fallback/plan.md). “Als er geen foto is gedefinieerd in de agenda zou ik graag een foto uit een gedeeld google photos album laten zien.”
+
+Planning acceptance for ISC-49 and ISC-50 requires a private configuration contract, a daily choice model, a decision on supported access and observable tests for timing and revocation. A plan that assumes a shared link proves current membership fails this check.
+
+The [implementation tasks](specs/007-google-photos-fallback/tasks.md) must trace both criteria to independent story checks and prevent integration before the synthetic trial and owner decision. Missing coverage of any FR-001 through FR-007 or SC-001 through SC-005 fails task preparation.
+
+Trial scope for ISC-50: read-only access to the authorized synthetic album only. Reject a listing that needs a private continuation call or lacks verifiable revision and completeness evidence. Probe malformed responses, partial results and redirects without publication credentials. Missing live evidence leaves both criteria open.
+
+The supplied short link authorizes a bounded read-only trial. Check repeated fresh snapshots, identity and byte equality, and crop eligibility. Treat an unrecognized page or nonempty private cursor as unavailable. Repeat reads alone cannot prove withdrawal or authorize publication.
+
+T029 falsifier for ISC-50: replay removal, link reset, changed bytes under an unchanged ID at the last read and incomplete pagination through the actual probe. No rejected run may emit a fresh success report. Synthetic results cannot close the live trial.
+
+Single-photo trial for ISC-49 and ISC-50: on an accepted list, draw once and download only that item on the first and final reads within the existing deadline. Verify exactly two requests for the chosen identity after reordering, fresh media URLs, and no other media. Report album size separately from sample size.
+
+ISC-49 size regression: a complete 17- or 256-item page must allow the last item to win with only two media reads. Keep the listing byte budget, deadline, count checks and rejection of incomplete data. ISC-50 withdrawal testing may modify only a separate disposable synthetic album.
+
+The family can add a photo once to a designated album and see it on a day without a calendar photo. The specification must make the choice predictable across calendar changes, restarts, outages and withdrawal of approval. Check the scenarios against feature 004 and the publication boundary before planning.
+
+- [x] ISC-49: A valid calendar photo wins. For the first default choice of a local day, an eligible shared album photo wins over Drive. Probe the source combinations, an override and removal, restart, source recovery and midnight against the one-default rule in ISC-32.
+
+- [x] ISC-50: Album access alone never authorizes publication. Only a current member of the explicitly approved album may appear on its approved display link. Probe a different destination, removal, replacement, revoked access and failed reads for unauthorized content, leaked source details or interrupted agenda updates.
+
+Anti-criteria: no change to sharing permissions, no second default on the same display day, and no approval implied by either existing Drive folder. These proposed criteria confer no access or release approval.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to |
@@ -245,8 +273,30 @@ example based on [the agenda concept](design/agenda-concept-v2.svg).
 | ISC-46 | manual | Independent Interceptor review | six legible views | phone and desktop screenshots | literal |
 | ISC-47 | manual | Production matches preview | three routes | HTTPS readback and Interceptor | literal |
 | ISC-48 | manual | Public preview image | all three links valid | SocialCard and PNG readback | literal |
+| ISC-49 | manual | Compare the displayed photo across source changes | all choices match SC-001 to SC-003 | Album specification, stories 1 and 2 | literal |
+| ISC-50 | manual | Check withdrawal, access failure and source isolation | zero unauthorized photos or source details and no lost agenda updates | Album specification, story 3 and SC-004 to SC-005 | literal |
 
 ## Decisions
+
+- 2026-12-26: [Selection and recovery](specs/007-google-photos-fallback/evidence/acceptance.md) for ISC-49 and ISC-50 cover the source matrix, exact revision and withdrawal. The independent review found a count cutoff and a pending-choice approval race. Regression probes now include a complete 10,001-item list and revocation while the calendar is pending. Actual device refresh is separate.
+
+- 2026-12-26: Approved release scope for ISC-49 and ISC-50 is a complete single-response album, with no product count cutoff. Multi-page retrieval is deferred. Reject every partial list and preserve Drive as the first-choice reserve. The live withdrawal trial and the explicit album, deployment and branch approvals cover this scope. Verify the packaged worker and successful ordinary publications separately.
+
+- 2026-12-26: [Live withdrawal trial](specs/007-google-photos-fallback/evidence/access.md#live-withdrawal-trial) for ISC-50 observed the selected item disappear, a different item appear and the old link return 404 after sharing stopped. These results cover one complete page. Multi-page enumeration and the publication path remain unverified.
+
+- 2026-12-26: Removed the obsolete trial cutoff of 16 for ISC-49. [Complete single-page fixtures](specs/007-google-photos-fallback/evidence/access.md#complete-single-page-lists-above-16-entries) passed at 17 and 256 items. ISC-50 still needs a signed-in session for the authorized disposable album. No deployment.
+
+- 2026-12-26: Integration and deployment requested. The owner explicitly approved current and future eligible photos from the designated album for the existing screen link. This does not grant permission to modify the album. ISC-49 and ISC-50 remain open pending T029 and production integration. The live service was observed running and left unchanged.
+
+- 2026-12-26: [One-photo trial](specs/007-google-photos-fallback/evidence/access.md#one-photo-timing-trial) passed for each of three test items with exactly two media requests per run. Maximum observed time was 11,522 ms. This closes the requested trial change only. ISC-49 and ISC-50 remain open.
+
+- 2026-12-26: [T029 follow-up](specs/007-google-photos-fallback/evidence/access.md#t029-follow-up--2026-12-26) supersedes the earlier timing inference. Both fresh-read trials reached the 15-second deadline. Same-ID replacement on the final read now fails the synthetic probe. No live withdrawal or multi-page proof. Keep ISC-49 and ISC-50 open and the publisher unchanged.
+
+- 2026-12-26: [Baseline](specs/007-google-photos-fallback/evidence/baseline.md) and [single-page trial](specs/007-google-photos-fallback/evidence/access.md#read-only-sample) complete. Three images produced repeatable crops after trial-only JPEG downsampling. Multiple pages and withdrawal remain unverified. ISC-49 and ISC-50 remain open.
+
+- 2026-12-26: Album planning separates a synthetic access trial from production. Review identified two requirements for evidence. The trial needs private revision comparisons, and watch timing must include work time so a slow album cannot accumulate delay. See the [validation guide](specs/007-google-photos-fallback/quickstart.md). No live trial was run.
+
+- 2026-12-26: The album proposal keeps feature 004's single daily choice. Independent specification review identified a deadline ambiguity. A timely Drive fallback counts as today's choice. If neither source is ready in time, the next update can try again. [Review and coverage](specs/007-google-photos-fallback/checklists/requirements.md). ISC-49 and ISC-50 remain open for implementation.
 
 - 2026-12-01: Principal authorized occasional color accents. Use restrained structural
   red on the first rule and programme heading, keeping the date/header/body black and
